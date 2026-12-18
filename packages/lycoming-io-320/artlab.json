@@ -1,0 +1,10 @@
+{
+  "name": "lycoming-io-320",
+  "version": "1.0.0",
+  "title": "Lycoming IO-320",
+  "entry": "main.ts",
+  "description": "Explore the Lycoming O-320 series, its working mechanisms and its guided disassembly sequence",
+  "category": "mechanical",
+  "tags": ["aviation", "engine", "interactive", "3D"],
+  "source": "https://s3.us-east-1.amazonaws.com/christinayoung.com/lycoming-o320-3d-viewer.html"
+}

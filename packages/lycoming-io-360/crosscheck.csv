@@ -1,0 +1,92 @@
+O-320 id,O-320 group,O-320 primary and catalog references,IO-360 id,IO-360 group,L2A figure,L2A candidates,common identifiers,comparison
+prop_spinner_cone,Spun Aluminum Spinner Dome & Bulkhead,Airframe-Supplied Spinner,prop_spinner_cone,Spinner and bulkhead,,,,context only
+prop_assembly,Propeller Assembly (FP M74DM / CS Hub),"AS 127 Flange (3/8"" or 7/16"")",prop_assembly,Fixed-pitch propeller,,,,context only
+front_starter_ring_gear,Starter Ring Gear Support (76628) & Ring Gear (72566),76628 | 72566 | 72066-S | 72067-S,front_starter_ring_gear,Ring gear and carrier,5,31M22045 / 72566,72566,identifier overlap
+front_alternator_belt,Front Alternator Drive V-Belt,37A19773-376 | LW-13039,front_alternator_belt,Alternator belt,3 (alternator),37A19773-376,37A19773-376,identifier overlap
+baffle_top_rh,RH Open-Front Cooling Baffles & Cowl Seals (#1/#3),PA-18 RH Open-Front Baffle Assy,baffle_top_rh,Right cooling baffle,,,,context only
+baffle_top_lh,LH Open-Front Cooling Baffles & Cowl Seals (#2/#4),PA-18 LH Open-Front Baffle Assy,baffle_top_lh,Left cooling baffle,,,,context only
+baffle_intercylinder,OEM Inter-Cylinder Cooling Baffles (#1-#3 & #2-#4),71610 | 71611 | LW-13383,baffle_intercylinder,Intercylinder baffles,12,75339 / 71611 / 71610,71611 / 71610,identifier overlap
+mount_engine_frame,Tubular Engine Mount (Conical / Dynafocal-1) & Firewall,Conical Mount (PA-18) | Dynafocal-1 (30° Ring),mount_engine_frame,Engine mount,,,,context only
+mount_isolator_bushings,Conical / Dynafocal Rubber Isolator Bushings (Set of 4),J-7402-1 (Conical) | J-9613-40 (Dynafocal-1),mount_isolator_bushings,Mount isolators,,,,context only
+front_starter_motor,Front-Mounted Starter Motor (31A26041 / 31B26040 / 31B23592),31A26041 (12V ERZ-8011) | 31B26040 (24V ERB-8011) | 31B23592 (12V Sky-Tec 149-NL),front_starter_motor,Starter motor · 24 V option,26,31B22105,,different reference
+front_alternator,Front Belt-Driven Alternator & Cooling Fan,LW-14313 | 78314 | ALU-8421,front_alternator,Alternator · 24 V,3 (alternator),32C19553,,different reference
+front_alternator_brackets,Alternator Mounting Bracket & Tensioning Link,LW-13039 | 75380 | 76908,front_alternator_brackets,Alternator bracket,2,07A19474,,different reference
+exhaust_risers_rh,RH Exhaust Risers (#1 & #3) & 2-Bolt Flanges,77611 (Exhaust Gasket) | PA-18 RH Risers,exhaust_risers_rh,Right exhaust risers,,,,context only
+exhaust_risers_lh,LH Exhaust Risers (#2 & #4) & 2-Bolt Flanges,77611 (Exhaust Gasket) | PA-18 LH Risers,exhaust_risers_lh,Left exhaust risers,,,,context only
+exhaust_crossover_muffler,"PA-18 Crossover Collector, Heat Muff & Tailpipe",PA-18 Crossover Exhaust & Muff,exhaust_crossover_muffler,Exhaust collectors,,,,context only
+exhaust_scat_ducts,"Orange SCAT Carb-Heat, Cabin-Heat & Alternator Blast Ducts",SCAT-8 / SCAT-10 Ducts,,,,,,removed
+ind_carb_airbox,PA-18 Updraft Carburetor Heat Airbox & Tilted Filter,PA-18 Carb Heat Airbox,,,,,,removed
+ind_carburetor_ma4spa,Marvel-Schebler MA-4SPA Updraft Carburetor,61B26211 (10-3678-32) | 72394 | 66224,,,,,,removed
+ind_intake_pipe_1,"Intake Pipe #1 (RH Front, LW-16728) & Hose Sleeve",LW-16728 | STD-1196 (-B) | 69603 (-D) | 71973 | 74360,ind_intake_pipe_1,Intake pipe #1,13,70485,,different reference
+ind_intake_pipe_2,"Intake Pipe #2 (LH Front, LW-16728) & Hose Sleeve",LW-16728 | STD-1196 (-B) | 69603 (-D) | 71973 | 74360,ind_intake_pipe_2,Intake pipe #2,13,70485,,different reference
+ind_intake_pipe_3,"Intake Pipe #3 (RH Rear, LW-16730) & Hose Sleeve",LW-16730 | STD-1196 (-B) | 69603 (-D) | 71973 | 74360,ind_intake_pipe_3,Intake pipe #3,13,70485,,different reference
+ind_intake_pipe_4,"Intake Pipe #4 (LH Rear, LW-16729) & Hose Sleeve",LW-16729 | STD-1196 (-B) | 69603 (-D) | 71973 | 74360,ind_intake_pipe_4,Intake pipe #4,13,70485,,different reference
+ind_primer_lines,Cylinder Primer Distribution Lines & Nozzles,LW-12598 | 74225 | AN800-2,,,,,,removed
+fuel_pump_mechanical,Fuel Pump Pad: Blanking Cover (65098) / Mechanical Pump,65098 (Blanking Cover) | 60096 (Gasket) | LW-15472 (Mech Pump) | 23D26777 (Plunger),fuel_pump_mechanical,High-pressure fuel pump,18,62B26931,,different reference
+ign_harness_rh,Shielded Ignition Harness: RH Bank (#1/#3 Leads),LW-M-2375 | M-2375 (5/8-24),ign_harness_rh,Right ignition harness,24,67P20408,,different reference
+ign_harness_lh,Shielded Ignition Harness: LH Bank (#2/#4 Leads),LW-M-2375 | M-2375 (5/8-24),ign_harness_lh,Left ignition harness,24,67P20409,,different reference
+ign_plugs_top,Top Spark Plugs Set of 4 (18 mm Short-Reach),REM40E / UREM40E | REM38E / UREM38E | REM38S / UREM38S | STD-295,ign_plugs_top,Upper plugs · REM38E,11,1182-E7,,different reference
+ign_plugs_bottom,Bottom Spark Plugs Set of 4 (18 mm Short-Reach),REM40E / UREM40E | REM37BY / UREM37BY | STD-295,ign_plugs_bottom,Lower plugs · REM38E,11,1182-E7,,different reference
+ign_magneto_lh,Left Magneto (S4LN-21 / Slick 4371 / D4RN-3000 on -H),LW-51360-37 (S4LN-21) | Slick 4371 / 4373 | 66K4F3SN-02 (EIS),ign_magneto_lh,Left magneto · Slick 4371,24,66GC20SFNN,,different reference
+ign_magneto_rh,Right Magneto (S4LN-20 / Slick 4370; Blanked on -H),LW-51360-29 (S4LN-20) | Slick 4370 / 4371,ign_magneto_rh,Right magneto · Slick 4371,24,66GC20SFNN,,different reference
+ign_mag_clamps_gaskets,"Magneto Hold-Down Clamps, Studs & Flange Gaskets",62224 (Std Flange Gasket) | STD-1410 (Nut) | STD-475,ign_mag_clamps_gaskets,Magneto clamps and gaskets,24,66M21195 / 62224,62224,identifier overlap
+ign_mag_drive_gears,Magneto Drive Gears & Cushions (LW-15659 on -H),68H19706 | LW-13913 | 61665,ign_mag_drive_gears,Magneto gears,24,61665,61665,identifier overlap
+acc_prop_governor,"Propeller Governor / Blanking Cover (69106, Lower-Right Rear)",69106 (Blanking Cover) | 69551 (Pad Gasket) | 72053 (Gov Gasket) | Woodward / McCauley Gov,acc_prop_governor,Governor drive cover,16,69106,69106,identifier overlap
+acc_vacuum_pump,Dry Vacuum Pump & Shear-Coupling Pad (Upper-Right Rear),60430 (Cover) | 8313 (Gasket) | Rapco 215CC,acc_vacuum_pump,Vacuum drive cover,19,60430,60430,identifier overlap
+acc_tach_drive,Tachometer Drive Shaft & Oil Seal (Top-Center Cam Coaxial),61183 (Gasket) | STD-1727 | 76121,acc_tach_drive,Tach drive,6,76121,76121,identifier overlap
+acc_breather_elbow,Crankcase Breather Elbow Fitting & Overboard Vent Hose,AN844-12D (Elbow) | 62254 (Breather Fitting) | MIL-H-6000 Hose,acc_breather_elbow,Breather fitting,20,71140,,different reference
+oil_filter_adapter,Oil Pressure Screen (68974) / Spin-On Filter Adapter (77852),77852 (Adapter) | LW-13743 (Kit) | LW-13215 (CH-48110) | LW-13216 (CH-48111) | 68974 | 62817,oil_filter_adapter,Filter base and short filter,20,77852 / LW-13215,77852 / LW-13215,identifier overlap
+oil_vernatherm_valve,Vernatherm Oil Temp Control Valve (53E22144),53E22144 (Current Vernatherm) | 76510 (Gasket),oil_vernatherm_valve,Oil temperature bypass,20,53E22144,53E22144,identifier overlap
+oil_cooler_assembly,Finned Aluminum Oil Cooler (Under-Nose PA-18 / Rear Baffle) & Hoses,Niagara / Stewart-Warner 8000075 | AN816-8D,oil_cooler_assembly,Oil cooler,,,,context only
+oil_dipstick_filler,Oil Filler Extension Tube & Dipstick (RH Rear Std / Top-Center -H),"75736 (11-9/16"" Long) | 72059 (Gasket) | LW-14758 / LW-14768",oil_dipstick_filler,Oil gauge and tube,14,LW-14768 / 56C23075,LW-14768,identifier overlap
+oil_suction_screen,Sump Oil Suction Screen (61378 / 70484) & Drain Plug,61378 (-B) | 70484 (-D) | STD-111,oil_suction_screen,Suction screen,15,70484,70484,identifier overlap
+oil_sump_casting,Cast Aluminum Updraft Oil Sump (8-qt 72362 / 6-qt T-Sump LW-14293),72362 (-B2B) | LW-10828 (-D) | LW-13353,oil_sump_casting,Induction sump and sockets,15,LW-13861 / 78914,,different reference
+oil_sump_gasket,Oil Sump Parting Flange Gasket (LW-13353 / LW-15071),LW-13353,oil_sump_gasket,Sump gasket,15,LW-13353,LW-13353,identifier overlap
+vt_rocker_cover_1,Rocker Box Cover & Gasket #1 (RH Front),61247 (Cover) | 75906 (Gasket),vt_rocker_cover_1,Rocker cover #1,12,61247,61247,identifier overlap
+vt_rocker_cover_2,Rocker Box Cover & Gasket #2 (LH Front),61247 (Cover) | 75906 (Gasket),vt_rocker_cover_2,Rocker cover #2,12,61247,61247,identifier overlap
+vt_rocker_cover_3,Rocker Box Cover & Gasket #3 (RH Rear),61247 (Cover) | 75906 (Gasket),vt_rocker_cover_3,Rocker cover #3,12,61247,61247,identifier overlap
+vt_rocker_cover_4,Rocker Box Cover & Gasket #4 (LH Rear),61247 (Cover) | 75906 (Gasket),vt_rocker_cover_4,Rocker cover #4,12,61247,61247,identifier overlap
+vt_rockers_rh,RH Bank Valve Rockers & Shafts / Fulcrums (#1/#3),69444 (Int) | 74636 (Exh) | LW-13790 (Shaft) | 66610 (Bushing),vt_rockers_rh,Rockers · RH,11,17F19357 / LW-13790,LW-13790,identifier overlap
+vt_rockers_lh,LH Bank Valve Rockers & Shafts / Fulcrums (#2/#4),69444 | 74636 | LW-13790,vt_rockers_lh,Rockers · LH,11,17F19357 / LW-13790,LW-13790,identifier overlap
+vt_pushrods_tubes_rh,"RH Bank Pushrods, Shroud Tubes & Seals (#1/#3)",15F28835-11..-15 (Flat) | 15F28835-08..-12 (Roller) | 68987 (Shroud Tube) | 70310 (Seal),vt_pushrods_tubes_rh,Pushrods and shrouds · RH,11 / 10,15F28835-28 / 15G23461,,different reference
+vt_pushrods_tubes_lh,"LH Bank Pushrods, Shroud Tubes & Seals (#2/#4)",15F28835-11..-15 (Flat) | 15F28835-08..-12 (Roller) | 68987 | 70310,vt_pushrods_tubes_lh,Pushrods and shrouds · LH,11 / 10,15F28835-28 / 15G23461,,different reference
+vt_valves_springs_rh,"RH Valves & Dual Concentric Springs (#1/#3, Bench)",17A23938 (Int) | 17B23936 (Exh) | LW-11795 | LW-11800,vt_valves_springs_rh,Valves and springs · RH,10,17A23938 / 17B23936 / 17D29055 / 17D29060,17A23938 / 17B23936,identifier overlap
+vt_valves_springs_lh,"LH Valves & Dual Concentric Springs (#2/#4, Bench)",17A23938 | 17B23936 | LW-11795 | LW-11800,vt_valves_springs_lh,Valves and springs · LH,10,17A23938 / 17B23936 / 17D29055 / 17D29060,17A23938 / 17B23936,identifier overlap
+vt_oil_drainback_tubes,Lower Cylinder Oil Drainback Tubes & Hoses (Set of 4),68759 | 68760 (Hose) | LW-15592-8-12,vt_oil_drainback_tubes,Cylinder drain tubes,12,68759 / 68760 / 68761,68759 / 68760,identifier overlap
+cyl_holddown_hardware,Cylinder Base Nuts & Narrow-Deck Hold-Down Plates (69531),STD-2090 (1/2-20 Wide) | 383-B (3/8-24 Wide) | 69531 (Narrow Hold-Down Plate),cyl_holddown_hardware,Cylinder fasteners,11,STD-2090,STD-2090,identifier overlap
+cyl_assy_1,"Cylinder Assembly #1 (RH Front, 5.125"" Bore)",LW-12416 | 16A30080-02/-05/-06 | 05K21100 (8.5:1 WD) | 05K21101 / 05K21423-A (ND) | LW-12038 / 05K22946 (Gasket Set),cyl_assy_1,Cylinder #1,9,16A30080-01,,different reference
+cyl_assy_2,"Cylinder Assembly #2 (LH Front, 5.125"" Bore)",LW-12416 | 16A30080-02/-05/-06 | 05K21100 (8.5:1 WD) | 05K21101 / 05K21423-A (ND) | LW-12038 / 05K22946 (Gasket Set),cyl_assy_2,Cylinder #2,9,16A30080-01,,different reference
+cyl_assy_3,"Cylinder Assembly #3 (RH Rear, 5.125"" Bore)",LW-12416 | 16A30080-02/-05/-06 | 05K21100 (8.5:1 WD) | 05K21101 / 05K21423-A (ND) | LW-12038 / 05K22946 (Gasket Set),cyl_assy_3,Cylinder #3,9,16A30080-01,,different reference
+cyl_assy_4,"Cylinder Assembly #4 (LH Rear, 5.125"" Bore)",LW-12416 | 16A30080-02/-05/-06 | 05K21100 (8.5:1 WD) | 05K21101 / 05K21423-A (ND) | LW-12038 / 05K22946 (Gasket Set),cyl_assy_4,Cylinder #4,9,16A30080-01,,different reference
+piston_assy_1,"Piston #1, Rings, Wrist Pin & Plugs (RH Front)",14D23912 (8.5:1) | 14D23915 (7.0:1) | LW-14078 | 72198 (Bronze Plug) | 74241 | 14H29884 / 14H21950,piston_assy_1,"Piston, pin and rings #1",8,14D23912 / LW-14078 / 74241 / 14H29884,14D23912 / LW-14078 / 74241 / 14H29884,identifier overlap
+piston_assy_2,"Piston #2, Rings, Wrist Pin & Plugs (LH Front)",14D23912 (8.5:1) | 14D23915 (7.0:1) | LW-14078 | 72198 (Bronze Plug) | 74241 | 14H29884 / 14H21950,piston_assy_2,"Piston, pin and rings #2",8,14D23912 / LW-14078 / 74241 / 14H29884,14D23912 / LW-14078 / 74241 / 14H29884,identifier overlap
+piston_assy_3,"Piston #3, Rings, Wrist Pin & Plugs (RH Rear)",14D23912 (8.5:1) | 14D23915 (7.0:1) | LW-14078 | 72198 (Bronze Plug) | 74241 | 14H29884 / 14H21950,piston_assy_3,"Piston, pin and rings #3",8,14D23912 / LW-14078 / 74241 / 14H29884,14D23912 / LW-14078 / 74241 / 14H29884,identifier overlap
+piston_assy_4,"Piston #4, Rings, Wrist Pin & Plugs (LH Rear)",14D23912 (8.5:1) | 14D23915 (7.0:1) | LW-14078 | 72198 (Bronze Plug) | 74241 | 14H29884 / 14H21950,piston_assy_4,"Piston, pin and rings #4",8,14D23912 / LW-14078 / 74241 / 14H29884,14D23912 / LW-14078 / 74241 / 14H29884,identifier overlap
+cyl_base_orings,Cylinder Base O-Ring Seals Set of 4 (71481),71481,cyl_base_orings,Cylinder base seals,11,71481,71481,identifier overlap
+acc_rear_housing,Rear Accessory Housing (76103 Std / Rear Cover -H) & Gasket,76103 (-B2B) | 76110 (-D) | 73818 (Gasket),acc_rear_housing,Accessory housing,16,21A21533-05,,different reference
+oil_pump_assembly,Engine-Driven Oil Pump (78531) & Hardened Impellers,"78531 (Body, Group 1) | LW-18109 (Drive Impeller) | LW-18110 (Driven Impeller) | 05K19423-S (Kit) | 61174",oil_pump_assembly,Oil pump body and impeller,17,78531 / LW-18110,78531 / LW-18110,identifier overlap
+oil_pressure_relief_valve,"Oil Pressure Relief Valve Ball, Spring & Housing (77808)",77808 | 1028-B | 61084 | LW-18085 | 68668 | 77467 | LW-11713,oil_pressure_relief_valve,Oil pressure relief,4,77808,77808,identifier overlap
+gear_train_rear,"Crankshaft Gear (61155), Cam Gear & Idler Gears",61155 | LW-18639 | STD-2213 | STD-1065,gear_train_rear,Idlers and tach shaft,6,74996 / 75072 / 76121,,different reference
+core_thru_studs_bolts,Crankcase Thru-Studs (75154 / 76220) & Perimeter Bolts,75154 (1/2-13 x 10-1/32) | 76220 (1/2-20 x 10-45/64) | 50-15 | 38-13 | STD-2249 (SI 1509),core_thru_studs_bolts,Case studs,3,75154,75154,identifier overlap
+core_crankcase_half_lh,Crankcase Left Half (LW-18369 Std / LW-18652 -H),LW-18369 (Wide-Deck Conical -B2B) | 78217 (Narrow-Deck PC-103),core_crankcase_half_lh,Left case · matched kit,3,LW-18402-5,,different reference
+core_crankcase_half_rh,Crankcase Right Half (LW-18369 Std / LW-18652 -H),LW-18369 (Matched Pair) | 78217 (Narrow-Deck),core_crankcase_half_rh,Right case · matched kit,3,LW-18402-5,,different reference
+core_crankshaft_4throw,4-Throw Forged Crankshaft (LW-17060 / 13B47026) & Seal,LW-17060 (FP -B2B) | LW-17061 (CS) | LW-13792 / LW-11997 (Seal) | STD-1211,core_crankshaft_4throw,Four-throw crankshaft,5,13B47121,,different reference
+core_connecting_rods,"4 Forged Connecting Rods, 01K28983 Bushings & 18M26104 Bearings",78030-S | 01K28983 (SI 1575A Bushing) | 18M26104 (SI 1512 Bearing) | 78027 | LW-12186,core_connecting_rods,"Rods, bushings and bearings",8,LW-11750 / 01K28983 / 18M26105,01K28983,identifier overlap
+core_main_bearings,Main Bearing Shells & Front Thrust Bearing (18D26098 / 18A26093),"18D26098 (Main, SI 1512) | 18A26093 (Front Thrust, SI 1512)",core_main_bearings,Main bearing shells,4,18D26098 / 18A26093,18D26098 / 18A26093,identifier overlap
+core_camshaft_top,Top-Mounted Camshaft (LW-18837 Std / LW-16511 -H),LW-18837 (Integral Gear) | LW-18838 (-D1F),core_camshaft_top,Camshaft · roller option,6,15M23452,,different reference
+core_hydraulic_lifters,8 Hydraulic Tappets (15B26262 / 15B28093 External Top -H),15B26262 (Hyperbolic) | 15B26588 (Spherical) | LRT23381 (Roller) | 15B26066 (Plunger) | 78524 (Socket),core_hydraulic_lifters,Roller tappets,4,LRT23381,LRT23381,identifier overlap
+,,,fuel_line_1,Injector tube #1,22,LW-12098-0-180,,new
+,,,fuel_nozzle_1,Injection nozzle #1,21,63C26450,,new
+,,,fuel_line_2,Injector tube #2,22,LW-12098-0-180,,new
+,,,fuel_nozzle_2,Injection nozzle #2,21,63C26450,,new
+,,,fuel_line_3,Injector tube #3,22,LW-12098-0-180,,new
+,,,fuel_nozzle_3,Injection nozzle #3,21,63C26450,,new
+,,,fuel_line_4,Injector tube #4,22,LW-12098-0-180,,new
+,,,fuel_nozzle_4,Injection nozzle #4,21,63C26450,,new
+,,,fuel_manifold,Fuel manifold · standard layout,21,63B26449,,new
+,,,fuel_brackets,Manifold bracket pair,21,07A23031 / 07A23032,,new
+,,,fuel_line_support,Line support and clamps,22,07A28507 / LW-16266-10-75,,new
+,,,fuel_feed,Pump to injector hose,22,LW-12799-6S180,,new
+,,,fuel_metered,Metered fuel hose,22,LW-12798-4S370,,new
+,,,ind_injector,RSA-5AD1 fuel servo,21,61J26428,,new
+,,,ind_injector_spacer,Injector spacer and gaskets,21,73161 / 66224,,new
