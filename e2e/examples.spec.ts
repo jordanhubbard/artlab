@@ -63,6 +63,13 @@ for (const { name } of EXAMPLES) {
       // WebGL must be available regardless of example type
       expect(await canvasHasWebGL(page)).toBe(true)
 
+      if (name.startsWith('lycoming-')) {
+        // The viewer loads its own module and canvas after the IDE starts.
+        const viewer = page.locator('section[aria-label^="Lycoming"]')
+        await expect(viewer.locator('canvas').first()).toBeVisible({ timeout: 25000 })
+        await expect(viewer.locator('[aria-label="Parts tree"]')).toBeVisible()
+      }
+
       if (isMedia) {
         // Media examples: just confirm the IDE itself didn't crash with a JS error
         // (a "permission denied" preview-error is acceptable in headless CI)

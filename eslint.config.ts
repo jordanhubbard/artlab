@@ -10,6 +10,8 @@ export default [
       'dist/**',
       'node_modules/**',
       'packages/**',
+      // Prebundled viewer assets include third-party Three.js and React sources.
+      'examples/lycoming-io-{320,360}/assets/engine.mjs',
       'playwright-report/**',
       'test-results/**',
     ],
