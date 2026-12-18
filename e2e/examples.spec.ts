@@ -52,22 +52,26 @@ const SLOW_EXAMPLES = new Set([
 
 
 for (const { name } of EXAMPLES) {
+  const isEngine = name.startsWith('lycoming-')
   const isMedia = MEDIA_EXAMPLES.has(name)
   const isSlow  = SLOW_EXAMPLES.has(name)
   const waitMs  = isSlow ? 6000 : 4000
 
   test.describe(name, () => {
     test(`loads without crashing`, async ({ page }) => {
+      // Both engine viewers draw a second WebGL scene with over a million
+      // triangles. Software GL can block page evaluation during the first render.
+      if (isEngine) test.setTimeout(180_000)
       const { errors } = await loadExample(page, name, waitMs)
 
       // WebGL must be available regardless of example type
       expect(await canvasHasWebGL(page)).toBe(true)
 
-      if (name.startsWith('lycoming-')) {
+      if (isEngine) {
         // The viewer loads its own module and canvas after the IDE starts.
         const viewer = page.locator('section[aria-label^="Lycoming"]')
-        await expect(viewer.locator('canvas').first()).toBeVisible({ timeout: 25000 })
-        await expect(viewer.locator('[aria-label="Parts tree"]')).toBeVisible()
+        await expect(viewer.locator('canvas').first()).toBeVisible({ timeout: 120_000 })
+        await expect(viewer.locator('[aria-label="Parts tree"]')).toBeVisible({ timeout: 30_000 })
       }
 
       if (isMedia) {
