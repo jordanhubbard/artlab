@@ -1,9 +1,0 @@
-{
-  "name":"lycoming-io-360",
-  "version":"1.0.0",
-  "title":"Lycoming IO-360-L2A",
-  "description":"Explore the rotating assembly and continuous-flow fuel injection of a schematic IO-360-L2A",
-  "entry":"main.ts",
-  "category":"mechanical",
-  "source":"https://www.lycoming.com/sites/default/files/file/2025-08/PC-IO-360-L2A.pdf"
-}

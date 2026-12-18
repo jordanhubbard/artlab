@@ -1,11 +1,11 @@
-// Lycoming IO-320 • The supplied model catalog covers the O-320 series.
+// Superior Vantage IO-360 • Interactive schematic
 import { Scene, defineScene } from '../../src/stdlib/scene/Scene.ts'
 import { loadEngine, type Command } from './engine.ts'
 
-// The original O-320-B2B opens fully assembled. Uncomment commands to compose
+// The Vantage IO-360 opens fully assembled. Uncomment commands to compose
 // another starting view, then use Run. All viewer controls stay interactive.
 const start: Command[] = [
-  // { type: 'set_configuration', patch: { model: 'O-320-A1A' } },
+  // { type: 'set_fuel_view', enabled: true },
   // { type: 'set_camera', presetOrPose: 'core', instant: true },
   // { type: 'set_explode', value: 0.35 },
   // { type: 'set_xray', enabled: true },
@@ -14,19 +14,19 @@ const start: Command[] = [
   // { type: 'set_running', running: true, rpm: 800, timeScale: 0.05 },
 ]
 
-export class LycomingIO320 extends Scene {
+export class SuperiorIO360 extends Scene {
   async setup() {
     const { ctx, scope } = this
-    ctx.setHelp('Lycoming IO-320 · Fullscreen for detail · Drag to orbit · Wheel to zoom · Space to run')
+    ctx.setHelp('Superior Vantage IO-360 · Fullscreen for detail · Drag to orbit · Wheel to zoom · Space to run')
     const container = ctx.renderer.domElement.parentElement
-    if (!container) throw new Error('Mount the canvas before opening Lycoming IO-320')
+    if (!container) throw new Error('Mount the canvas before opening Superior Vantage IO-360')
     const controller = new AbortController()
     scope.defer(() => controller.abort())
     const { createEngine } = await loadEngine(controller.signal)
     if (scope.disposed) return
 
     const host = document.createElement('section')
-    host.setAttribute('aria-label', 'Lycoming IO-320')
+    host.setAttribute('aria-label', 'Superior Vantage IO-360')
     host.tabIndex = 0
     Object.assign(host.style, {
       position: 'absolute', inset: '0', zIndex: '2', outline: 'none',
@@ -49,7 +49,7 @@ export class LycomingIO320 extends Scene {
     // Keep the assembly in Artlab's graph. Its own multisampled renderer draws
     // the transparent and AO passes, so exclude it from the default camera pass.
     const mount = this.add(new ctx.Three.Group())
-    mount.name = 'Lycoming IO-320'
+    mount.name = 'Superior Vantage IO-360'
     mount.visible = false
     const assembly = new ctx.Three.Group()
     assembly.name = 'Engine and stand'
@@ -61,4 +61,4 @@ export class LycomingIO320 extends Scene {
   }
 }
 
-export const { setup, update, teardown } = defineScene(LycomingIO320)
+export const { setup, update, teardown } = defineScene(SuperiorIO360)

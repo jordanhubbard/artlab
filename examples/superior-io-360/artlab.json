@@ -1,0 +1,9 @@
+{
+  "name": "superior-io-360",
+  "version": "1.0.0",
+  "title": "Superior Vantage IO-360",
+  "description": "Explore the rotating assembly and continuous-flow fuel injection of a schematic Vantage IO-360",
+  "entry": "main.ts",
+  "category": "mechanical",
+  "source": "https://www.superiorairparts.com/downloads/vantageengine/SVOHM01.pdf"
+}

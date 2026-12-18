@@ -52,7 +52,7 @@ const SLOW_EXAMPLES = new Set([
 
 
 for (const { name } of EXAMPLES) {
-  const isEngine = name.startsWith('lycoming-')
+  const isEngine = name === 'lycoming-o-320' || name === 'superior-io-360'
   const isMedia = MEDIA_EXAMPLES.has(name)
   const isSlow  = SLOW_EXAMPLES.has(name)
   const waitMs  = isSlow ? 6000 : 4000
@@ -69,9 +69,21 @@ for (const { name } of EXAMPLES) {
 
       if (isEngine) {
         // The viewer loads its own module and canvas after the IDE starts.
-        const viewer = page.locator('section[aria-label^="Lycoming"]')
-        await expect(viewer.locator('canvas').first()).toBeVisible({ timeout: 120_000 })
+        const title = name === 'lycoming-o-320' ? 'Lycoming O-320' : 'Superior Vantage IO-360'
+        const viewer = page.getByRole('region', { name: title, exact: true })
+        const canvas = viewer.locator('canvas').first()
+        await expect(canvas).toBeVisible({ timeout: 120_000 })
         await expect(viewer.locator('[aria-label="Parts tree"]')).toBeVisible({ timeout: 30_000 })
+
+        // Click the rendered engine itself. Tree selection bypasses mesh picking.
+        const bounds = await canvas.boundingBox()
+        if (!bounds) throw new Error('Missing engine canvas')
+        await page.mouse.click(bounds.x + bounds.width * 0.61, bounds.y + bounds.height * 0.46)
+        const inspector = viewer.getByLabel('Part inspector', { exact: true })
+        await expect(inspector.locator('h2')).toBeVisible({ timeout: 30_000 })
+        if (name === 'superior-io-360') {
+          await expect(inspector.locator('a').first()).toHaveAttribute('href', /SVOHM01\.pdf#page=\d+$/)
+        }
       }
 
       if (isMedia) {
