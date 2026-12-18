@@ -6,12 +6,12 @@ import { copyFileSync, mkdirSync, readdirSync,
 import { join }                                   from 'path'
 
 // Recursively copy src → dest, skipping dirs named __tests__.
-function copyDir(src: string, dest: string) {
+function copyDir(src: string, dest: string, excludeTests = true) {
   mkdirSync(dest, { recursive: true })
   for (const entry of readdirSync(src)) {
-    if (entry === '__tests__') continue
+    if (excludeTests && (entry === '__tests__' || /\.(test|spec)\.[jt]s$/.test(entry))) continue
     const s = join(src, entry), d = join(dest, entry)
-    statSync(s).isDirectory() ? copyDir(s, d) : copyFileSync(s, d)
+    statSync(s).isDirectory() ? copyDir(s, d, excludeTests && entry !== 'assets') : copyFileSync(s, d)
   }
 }
 
@@ -72,7 +72,7 @@ const copyExamplesPlugin: Plugin = {
       outfile:     'dist/vendors/tone.esm.js',
     })
     // Preserve addon-relative imports so every browsable Three helper can run.
-    copyDir('node_modules/three/examples/jsm', 'dist/vendors/three-addons')
+    copyDir('node_modules/three/examples/jsm', 'dist/vendors/three-addons', false)
     copyFileSync('node_modules/@dimforge/rapier3d-compat/rapier.mjs', 'dist/vendors/rapier.mjs')
 
     // manifold-3d ships an ESM wrapper that detects browser vs. Node at runtime.
