@@ -23,6 +23,10 @@ Artlab is an in-browser IDE backed by a Three.js / WebGL runtime. You write a sm
 
 The editor (Monaco) lives on the left, a live preview on the right. Re-run with Ctrl+Enter. Packages are directories with an `artlab.json` manifest; they can be opened from disk, edited, and exported as `.zip`.
 
+The IDE saves the current project, including imported assets, in this browser’s IndexedDB. Export a ZIP for a portable backup. Existing text-only saves migrate when you next open and save them.
+
+Run `node bin/artlab.ts build examples/hello-cube` to check a package’s syntax and imports with the preview compiler. This check runs in memory without executing the sketch. Use `npm run typecheck` for repository-wide TypeScript checks.
+
 Artlab is **synthesis-first**: every reference example generates geometry, textures, audio, and motion procedurally. Asset loading exists (GLTF, OBJ, textures, audio clips) but the built-in examples don't lean on it.
 
 ## Explore the implementation

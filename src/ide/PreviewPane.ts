@@ -178,13 +178,13 @@ export class PreviewPane {
     }
   }
 
-  dispose() {
+  async dispose() {
     this._runToken = (this._runToken ?? 0) + 1
     this._running = false
     cancelAnimationFrame(this._animationId)
-    this._unloadModule()
-    this._controls.dispose()
     this._ro.disconnect()
+    await this._unloadModule()
+    this._controls.dispose()
     this._renderer.dispose()
     this._composer.dispose()
     this._css2DRenderer.domElement.remove()
@@ -243,8 +243,6 @@ export class PreviewPane {
     // Remove idle placeholder light when a module takes over
     if (this._idleLight.parent) this._scene.remove(this._idleLight)
 
-    this._ctx?.dispose().catch(error => console.error('[PreviewPane] cleanup:', error))
-
     this._scene.background = null
     this._scene.fog = null
 
@@ -270,6 +268,7 @@ export class PreviewPane {
     this._currentMod = null
     this._unloading = (async () => {
       try { if (ctx) await mod.teardown?.(ctx) } catch (error) { console.error('[PreviewPane] teardown:', error) }
+      try { await ctx?.dispose() } catch (error) { console.error('[PreviewPane] cleanup:', error) }
       this._clearUserObjects()
       if (this._blobUrl) URL.revokeObjectURL(this._blobUrl)
       this._blobUrl = null

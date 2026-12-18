@@ -19,7 +19,7 @@
 import { PreviewPane } from './PreviewPane.ts'
 import { SourceLibrary } from './SourceLibrary.ts'
 import { SourceBrowser } from './SourceBrowser.ts'
-import { ModuleCompiler } from './ModuleCompiler.ts'
+import { ModuleCompiler, resolvePath } from './ModuleCompiler.ts'
 import { lint, THREE_TYPES_DTS, TONE_TYPES_DTS } from './ArtlabLinter.ts'
 import JSZip from 'jszip'
 import * as monacoApi from 'monaco-editor/esm/vs/editor/editor.api.js'
@@ -31,7 +31,9 @@ import 'monaco-editor/esm/vs/language/typescript/monaco.contribution.js'
 import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker.js?worker'
 import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker.js?worker'
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker.js?worker'
-import { parseManifest, readSavedProject, parseTutorial, errorMessage } from './WorkspaceData.ts'
+import { restoreProject, saveProject } from './ProjectStore.ts'
+import type { Workspace } from './ProjectStore.ts'
+import { parseManifest, parseTutorial, errorMessage } from './WorkspaceData.ts'
 import type { PackageManifest, Tutorial, TutorialPage } from './WorkspaceData.ts'
 import type { Diagnostic } from './ArtlabLinter.ts'
 import type {} from './browser.ts'
@@ -149,8 +151,8 @@ function ts() {
   return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`
 }
 
-async function getJSZip() {
-  return JSZip
+function isTextFile(path: string) {
+  return /\.(js|ts|json|css|html)$/.test(path)
 }
 
 function isKeyboardActivation(e: KeyboardEvent) {
@@ -235,7 +237,7 @@ export class IDE {
   readonly library: SourceLibrary
   readonly compiler: ModuleCompiler
   private _buildId = 0
-  private _exampleLoadId = 0
+  private _loadId = 0
   private _openFiles: string[] = []
   private _activeFile: string | null = null
   private _dirty = new Set<string>()
@@ -264,7 +266,7 @@ export class IDE {
     this.library = new SourceLibrary()
     this.compiler = new ModuleCompiler({ library: this.library })
     this._buildId = 0
-    this._exampleLoadId = 0
+    this._loadId = 0
 
     // Editor state
     this._openFiles  = []         // ordered list of open filenames
@@ -329,21 +331,22 @@ export class IDE {
     this._sourceBrowser = new SourceBrowser(requiredElement('file-tree'), this.library, path => this.openSource(path))
     this._initTutorial()
 
-    // Deep-link: load example from URL hash; fall back to saved project.
-    // Returns true if an example was loaded (hash takes priority over saved project).
-    const _loadFromHash = () => {
+    const loadFromHash = async () => {
       const name = location.hash.slice(1)
-      if (!name) return false
       const aliases = new Map(Object.entries(EXAMPLE_ALIASES))
       const ex = EXAMPLES.find(e => e.name === (aliases.get(name) ?? name))
-      if (ex) {
-        if (!this._restoreProject(ex.name)) this._loadExample(ex)
-        return true
-      }
-      return false
+      const id = ++this._loadId
+      let data
+      try { data = await restoreProject() }
+      catch (error) { toast(`Restore failed: ${errorMessage(error)}`, 5000) }
+      if (id !== this._loadId) return
+      if (data && (!ex || data.manifest.name === ex.name)) {
+        this._openWorkspace(data, data.activeFile)
+        await this.compile()
+      } else if (ex) await this._loadExample(ex)
     }
-    if (!_loadFromHash()) this._restoreProject()
-    window.addEventListener('hashchange', _loadFromHash)
+    window.addEventListener('hashchange', loadFromHash)
+    await loadFromHash()
   }
 
   // ── Monaco bootstrap ────────────────────────────────────────────────────────
@@ -481,121 +484,76 @@ export class IDE {
 
   // ── Package loading ─────────────────────────────────────────────────────────
 
-  // ── Directory loading (File System Access API) ──────────────────────────────
+  private _openWorkspace({ manifest, artFiles, assetFiles }: Workspace, activeFile?: string | null) {
+    this.manifest = manifest
+    this.artFiles = artFiles
+    this.assetFiles = assetFiles
+    this._fromExample = false
+    this._reset()
+    this._updatePkgLabel()
+    this._enablePkgButtons(true)
+    this._addProjectToNav(manifest.name)
+    const file = activeFile && artFiles.has(activeFile) ? activeFile : resolvePath(manifest.entry)
+    if (artFiles.has(file)) this.openFile(file)
+  }
+
+  private async _importWorkspace(id: number, read: (files: Workspace['artFiles'], assets: Workspace['assetFiles']) => Promise<void>) {
+    const artFiles: Workspace['artFiles'] = new Map()
+    const assetFiles: Workspace['assetFiles'] = new Map()
+    try {
+      await read(artFiles, assetFiles)
+      if (id !== this._loadId) return
+      const source = artFiles.get('artlab.json')
+      if (source === undefined) throw new Error('artlab.json not found')
+      const manifest = parseManifest(source)
+      if (!artFiles.has(resolvePath(manifest.entry))) throw new Error(`Entry file not found: ${manifest.entry}`)
+      this._openWorkspace({ manifest, artFiles, assetFiles })
+      history.replaceState(null, '', location.pathname + location.search)
+      this._logCompile(`Loaded package "${manifest.name}"`)
+      toast(`Opened ${manifest.name}`)
+      await this.compile()
+    } catch (error) {
+      if (id === this._loadId) toast(`Open failed: ${errorMessage(error)}`, 4000)
+    }
+  }
 
   async loadDirectory() {
     if (!window.showDirectoryPicker) {
       toast('Directory picker not supported in this browser', 4000); return
     }
+    const id = ++this._loadId
     let dirHandle
     try { dirHandle = await window.showDirectoryPicker({ mode: 'read' }) } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) toast(`Could not open directory: ${errorMessage(e)}`, 4000)
       return
     }
 
-    this._exampleLoadId++
-    this._buildId++
-    const manifestHandle = await dirHandle.getFileHandle('artlab.json', { create: false }).catch(() => null)
-    if (!manifestHandle) { toast('artlab.json not found in directory', 4000); return }
-
-    let manifest
-    try {
-      manifest = parseManifest(await (await manifestHandle.getFile()).text())
-    } catch (e) {
-      toast(`Invalid manifest: ${errorMessage(e)}`, 4000); return
-    }
-
-    this.artFiles.clear()
-    this.assetFiles.clear()
-
-    // Recursively read all files from directory
-    await this._readDirHandle(dirHandle, '', manifest)
-
-    this.manifest = manifest
-    this._reset()
-    this._updatePkgLabel()
-    this._enablePkgButtons(true)
-    this._logCompile(`Loaded directory "${manifest.name}" v${manifest.version}`)
-    this._logCompile(`Files: ${[...this.artFiles.keys()].join(', ')}`)
-
-    const entryName = manifest.entry ?? [...this.artFiles.keys()].find(k => k.endsWith('.ts'))
-    if (entryName && this.artFiles.has(entryName)) this.openFile(entryName)
-
-    this._fromExample = false
-    history.replaceState(null, '', location.pathname + location.search)
-    this._addProjectToNav(manifest.name)
-    toast(`Opened ${manifest.name} (directory)`)
-    await this.compile()
-  }
-
-  async _readDirHandle(dirHandle: FileSystemDirectoryHandle, prefix: string, manifest: PackageManifest): Promise<void> {
-    for await (const [name, handle] of dirHandle.entries()) {
-      const path = prefix ? `${prefix}/${name}` : name
-      if (handle.kind === 'directory') {
-        await this._readDirHandle(handle, path, manifest)
-      } else {
-        const file = await handle.getFile()
-        if (name.endsWith('.js') || name.endsWith('.ts') || name.endsWith('.json')
-            || name.endsWith('.css') || name.endsWith('.html') || name === 'artlab.json') {
-          this.artFiles.set(path, await file.text())
-        } else if (!name.startsWith('.')) {
-          this.assetFiles.set(path, new Uint8Array(await file.arrayBuffer()))
+    if (id !== this._loadId) return
+    await this._importWorkspace(id, async (files, assets) => {
+      async function readDirectory(directory: FileSystemDirectoryHandle, prefix = '') {
+        for await (const [name, handle] of directory.entries()) {
+          const path = prefix + name
+          if (handle.kind === 'directory') await readDirectory(handle, path + '/')
+          else {
+            const file = await handle.getFile()
+            if (isTextFile(path)) files.set(path, await file.text())
+            else if (!name.startsWith('.')) assets.set(path, new Uint8Array(await file.arrayBuffer()))
+          }
         }
       }
-    }
+      await readDirectory(dirHandle)
+    })
   }
 
   async loadPackage(file: File) {
-    this._exampleLoadId++
-    this._buildId++
-    const JSZip = await getJSZip()
-    let zip
-    try { zip = await JSZip.loadAsync(file) } catch (e) {
-      toast(`Failed to open zip: ${errorMessage(e)}`, 4000); return
-    }
-
-    const manifestEntry = zip.file('artlab.json')
-    if (!manifestEntry) { toast('artlab.json not found', 4000); return }
-
-    let manifest
-    try {
-      manifest = parseManifest(await manifestEntry.async('string'))
-    } catch (e) {
-      toast(`Invalid manifest: ${errorMessage(e)}`, 4000); return
-    }
-
-    // Load all files
-    this.artFiles.clear()
-    this.assetFiles.clear()
-
-    for (const [path, entry] of Object.entries(zip.files)) {
-      if (entry.dir) continue
-      const isText = path.endsWith('.js') || path.endsWith('.ts')
-                  || path.endsWith('.json') || path.endsWith('.css')
-                  || path.endsWith('.html') || path === 'artlab.json'
-      if (isText) {
-        this.artFiles.set(path, await entry.async('string'))
-      } else {
-        this.assetFiles.set(path, (await entry.async('uint8array')).slice())
+    await this._importWorkspace(++this._loadId, async (files, assets) => {
+      const zip = await JSZip.loadAsync(file)
+      for (const [path, entry] of Object.entries(zip.files)) {
+        if (entry.dir) continue
+        if (isTextFile(path)) files.set(path, await entry.async('string'))
+        else assets.set(path, (await entry.async('uint8array')).slice())
       }
-    }
-
-    this.manifest = manifest
-    this._reset()
-    this._updatePkgLabel()
-    this._enablePkgButtons(true)
-    this._logCompile(`Loaded package "${manifest.name}" v${manifest.version}`)
-    this._logCompile(`Files: ${[...this.artFiles.keys()].join(', ')}`)
-
-    // Open entry file first
-    const entryName = manifest.entry ?? [...this.artFiles.keys()].find(k => k.endsWith('.ts'))
-    if (entryName && this.artFiles.has(entryName)) this.openFile(entryName)
-
-    this._fromExample = false
-    history.replaceState(null, '', location.pathname + location.search)
-    this._addProjectToNav(manifest.name)
-    toast(`Opened ${manifest.name} v${manifest.version}`)
-    await this.compile()
+    })
   }
 
   // ── File operations ─────────────────────────────────────────────────────────
@@ -671,15 +629,13 @@ export class IDE {
     this._renderFileTree()
   }
 
-  saveActive() {
+  async saveActive() {
     if (!this._activeFile || !this.editor) return
     const content = this.editor.getValue()
     this.artFiles.set(this._activeFile, content)
     this._dirty.delete(this._activeFile)
     this._renderTabs()
-    this._saveProject()
-    // Sync model so it matches artFiles
-    toast('Saved')
+    if (await this._saveProject()) toast('Saved')
   }
 
   newFile(name?: string | null) {
@@ -769,12 +725,11 @@ export class IDE {
       for (const [path, source] of build.dependencies) if (!files.has(path)) files.set(path, source)
       build.dispose()
       for (const [path, bytes] of await this.library.assetsFor(manifest.entry, assets)) assets.set(path, bytes)
-      const JSZip = await getJSZip()
       const zip = new JSZip()
       for (const [path, content] of files) zip.file(path, content)
       for (const [path, bytes] of assets) zip.file(path, bytes)
       const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' })
-      const name = `${manifest.name}-${manifest.version}.zip`
+      const name = manifest.version ? `${manifest.name}-${manifest.version}.zip` : `${manifest.name}.zip`
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
@@ -795,7 +750,7 @@ export class IDE {
     this._flushModels()
     const buildId = ++this._buildId
     const workspace = this.artFiles
-    this._saveProject()
+    const saved = this._saveProject()
 
     this._setBuild('building', 'Building…')
     this._logCompile(`[${ts()}] Building ${this.manifest.name}…`)
@@ -804,17 +759,20 @@ export class IDE {
       if (this.artFiles.has('artlab.json')) this.manifest = parseManifest(this.artFiles.get('artlab.json') ?? '')
       const { code, dependencies, dispose } = await this.compiler.compile({ manifest: this.manifest, artFiles: workspace, assetFiles: this.assetFiles })
       if (buildId !== this._buildId || workspace !== this.artFiles) { dispose(); return }
+      const originalSize = workspace.size
       for (const [path, source] of dependencies) {
         if (!workspace.has(path)) workspace.set(path, source)
         this._sourceModel(path)
       }
+      const persisted = workspace.size === originalSize ? saved : this._saveProject()
       this._renderFileTree()
       await this.preview.runCode(code, this.assetFiles, dispose)
+      if (buildId !== this._buildId) return
+      await persisted
       if (buildId !== this._buildId) return
       this._setBuild('ok', '✓ OK')
       this._setErrors([])
       this._logCompile(`[${ts()}] Build OK`)
-      this._saveProject()
     } catch (err) {
       if (buildId !== this._buildId) return
       this._setBuild('error', '✗ Error')
@@ -853,49 +811,15 @@ export class IDE {
     this._monaco.editor.setModelMarkers(model, 'artlab', markers)
   }
 
-  // ── localStorage project persistence ────────────────────────────────────────
-
-  _saveProject() {
-    if (!this.manifest) return
+  private async _saveProject() {
+    if (!this.manifest) return false
     try {
-      localStorage.setItem('artlab:project', JSON.stringify({
-        manifest:   this.manifest,
-        artFiles:   Object.fromEntries(this.artFiles),
-        activeFile: this._activeFile,
-      }))
-    } catch (e) {
-      console.warn('[IDE] localStorage save failed:', errorMessage(e))
+      await saveProject({ manifest: this.manifest, artFiles: this.artFiles, assetFiles: this.assetFiles }, this._activeFile)
+      return true
+    } catch (error) {
+      toast(`Save failed: ${errorMessage(error)}. Export a ZIP to keep your changes.`, 5000)
+      return false
     }
-  }
-
-  _restoreProject(expectedName?: string) {
-    let data
-    try {
-      const raw = localStorage.getItem('artlab:project')
-      if (!raw) return
-      data = readSavedProject(JSON.parse(raw))
-      if (expectedName && data.manifest.name !== expectedName) return false
-    } catch (e) {
-      console.warn('[IDE] localStorage restore failed:', errorMessage(e))
-      return
-    }
-
-    this._exampleLoadId++
-    this.manifest = data.manifest
-    this.artFiles = data.artFiles
-    this.assetFiles.clear()
-    this._fromExample = false
-
-    this._reset()
-    this._updatePkgLabel()
-    this._enablePkgButtons(true)
-    this._addProjectToNav(this.manifest.name)
-
-    const file = data.activeFile ?? this.manifest.entry
-    if (file && this.artFiles.has(file)) this.openFile(file)
-
-    this.compile()
-    return true
   }
 
   _parseError(msg: string): IDEDiagnostic[] {
@@ -1256,7 +1180,7 @@ export class IDE {
   newPackage() {
     const name = window.prompt('Package name (kebab-case):', 'my-scene')
     if (!name) return
-    this._exampleLoadId++
+    this._loadId++
 
     this.manifest = { name, version: '1.0.0', entry: 'main.ts' }
     this.artFiles.clear()
@@ -1589,12 +1513,12 @@ export const { setup, update, teardown } = defineScene(Composition)
   }
 
   async _loadExample(ex: Example) {
-    const loadId = ++this._exampleLoadId
+    const loadId = ++this._loadId
     this._buildId++
     this._setErrors([])
     try {
       const workspace = await this.library.example(ex.name)
-      if (loadId !== this._exampleLoadId) return
+      if (loadId !== this._loadId) return
       this.manifest = workspace.manifest
       this.artFiles = workspace.artFiles
       this.assetFiles = new Map()
@@ -1612,10 +1536,10 @@ export const { setup, update, teardown } = defineScene(Composition)
       this.openFile(this.manifest.entry)
       history.replaceState(null, '', `#${ex.name}`)
       await this._tut?.tryLoad({ ...ex, entry: this.manifest.entry })
-      if (loadId !== this._exampleLoadId) return
+      if (loadId !== this._loadId) return
       await this.compile()
     } catch (error) {
-      if (loadId === this._exampleLoadId) this._addRuntimeError(errorMessage(error))
+      if (loadId === this._loadId) this._addRuntimeError(errorMessage(error))
     }
   }
 

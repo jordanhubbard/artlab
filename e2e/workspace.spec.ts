@@ -77,6 +77,7 @@ test('runs an imported TypeScript entry and helper, and reports a broken helper'
   `)
   zip.file('Palette.ts', 'export class Palette { readonly color: number = 0x123456 }')
   zip.file('assets/marker.txt', 'loaded from the ZIP')
+  zip.file('assets/raw.bin', Buffer.from([0, 255, 128, 1]))
   await page.goto('./')
   await expect(page.locator('.ex-row').first()).toBeVisible()
   await page.setInputFiles('#file-input', { name: 'typed.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) })
@@ -91,6 +92,19 @@ test('runs an imported TypeScript entry and helper, and reports a broken helper'
     return { color: mesh.material.color.getHex(), marker: typeof marker === 'string' ? marker : undefined }
   })
   await expect.poll(async () => (await importedState())?.color).toBe(0x123456)
+  expect((await importedState())?.marker).toBe('loaded from the ZIP')
+  await page.reload()
+  await expect.poll(async () => (await importedState())?.marker).toBe('loaded from the ZIP')
+  const download = page.waitForEvent('download')
+  await page.locator('#btn-export').click()
+  const path = await (await download).path()
+  if (!path) throw new Error('Missing download')
+  const bytes = await readFile(path)
+  const exported = await JSZip.loadAsync(bytes)
+  expect(await exported.file('assets/raw.bin')?.async('nodebuffer')).toEqual(Buffer.from([0, 255, 128, 1]))
+  await page.evaluate(async data => {
+    await window.__artlabIDE?.loadPackage(new File([new Uint8Array(data)], 'reopened.zip'))
+  }, [...bytes])
   expect((await importedState())?.marker).toBe('loaded from the ZIP')
   await page.evaluate(() => {
     const ide = window.__artlabIDE
@@ -116,4 +130,66 @@ test('a helper edit survives reloading a bookmarked example', async ({ page }) =
   })
   await page.reload()
   await expect.poll(async () => (await particleState(page)).color).toBe(0x00ff00)
+})
+
+test('a stale or failed directory import leaves the latest ZIP intact', async ({ page }) => {
+  const zip = new JSZip()
+  zip.file('artlab.json', JSON.stringify({ name: 'latest', entry: 'main.ts' }))
+  zip.file('main.ts', 'export function setup() {}')
+  await page.goto('./#hello-cube')
+  await expect(page.locator('#tb-build')).toContainText('OK')
+  const result = await page.evaluate(async bytes => {
+    const ide = window.__artlabIDE
+    if (!ide) throw new Error('IDE unavailable')
+    let release!: () => void
+    let started!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    const reading = new Promise<void>(resolve => { started = resolve })
+    const file = (name: string, source: string) => [name, { kind: 'file', getFile: async () => new File([source], name) }]
+    let fail = false
+    Object.defineProperty(window, 'showDirectoryPicker', { value: async () => ({
+      async *entries() {
+        yield file('artlab.json', '{"name":"old","entry":"old.ts"}')
+        started()
+        await pending
+        if (fail) throw new Error('read failed')
+        yield file('old.ts', 'export function setup() {}')
+      },
+    }) })
+    const old = ide.loadDirectory()
+    await reading
+    await ide.loadPackage(new File([new Uint8Array(bytes)], 'latest.zip'))
+    release()
+    await old
+    fail = true
+    await ide.loadDirectory()
+    return { name: ide.manifest?.name, files: [...ide.artFiles.keys()].sort() }
+  }, [...await zip.generateAsync({ type: 'uint8array' })])
+  expect(result).toEqual({ name: 'latest', files: ['artlab.json', 'main.ts'] })
+})
+
+test('preview waits for deferred cleanup on replacement and shutdown', async ({ page }) => {
+  await page.goto('./#hello-cube')
+  await expect(page.locator('#tb-build')).toContainText('OK')
+  const order = await page.evaluate(async () => {
+    const preview = window.__artlabIDE?.preview
+    if (!preview) throw new Error('No preview')
+    const events: string[] = []
+    const delayed = async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      events.push(preview.canvas.isConnected ? 'disposed' : 'detached')
+    }
+    await preview.runFromModule({ setup(ctx) {
+      ctx.scope.defer(delayed)
+      ctx.scope.defer(async () => { throw new Error('test cleanup failure') })
+    } })
+    await preview.runFromModule({ setup(ctx) {
+      events.push('replacement')
+      ctx.scope.defer(delayed)
+    } })
+    await preview.dispose()
+    if (!preview.canvas.isConnected) events.push('removed')
+    return events
+  })
+  expect(order).toEqual(['disposed', 'replacement', 'disposed', 'removed'])
 })
