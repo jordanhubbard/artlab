@@ -31,6 +31,8 @@ import { ModuleCompiler } from './ModuleCompiler.ts'
 import type { ModulePackage } from './ModuleCompiler.ts'
 import type { RuntimeModule } from '../runtime/StandaloneRunner.ts'
 
+export class WebGLStartupError extends Error {}
+
 export class PreviewPane {
   get context() { return this._ctx }
   get scene() { return this._scene }
@@ -68,9 +70,13 @@ export class PreviewPane {
 
     this.canvas = document.createElement('canvas')
     this.canvas.style.cssText = 'display:block;width:100%;height:100%;'
+    // Use the real renderer as the capability check, without allocating a probe context.
+    try {
+      this._renderer = new Three.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false })
+    } catch (cause) {
+      throw new WebGLStartupError('Artlab could not start WebGL 2.', { cause })
+    }
     container.appendChild(this.canvas)
-
-    this._renderer = new Three.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false })
     this._renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this._renderer.setClearColor(0x000000, 1)
     this._renderer.outputColorSpace    = Three.SRGBColorSpace

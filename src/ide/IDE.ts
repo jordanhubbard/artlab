@@ -16,7 +16,7 @@
  *  - Pause / fullscreen canvas controls
  */
 
-import { PreviewPane } from './PreviewPane.ts'
+import { PreviewPane, WebGLStartupError } from './PreviewPane.ts'
 import { SourceLibrary } from './SourceLibrary.ts'
 import { SourceBrowser } from './SourceBrowser.ts'
 import { ModuleCompiler, resolvePath } from './ModuleCompiler.ts'
@@ -310,14 +310,29 @@ export class IDE {
         this.preview.onError = (msg) => this._addRuntimeError(msg)
       } catch (e) {
         console.warn('[IDE] PreviewPane init failed:', e)
+        const dialog = requiredElement<HTMLDialogElement>('preview-failure')
+        const webgl = e instanceof WebGLStartupError
+        requiredElement('graphics-help').hidden = !webgl
+        requiredElement('preview-failure-reason').textContent = webgl
+          ? 'Artlab needs WebGL 2 to draw previews. Your browser could not start it.'
+          : 'Artlab could not start the preview. Save your work and reload the page.'
+        requiredElement('preview-failure-detail').textContent = errorMessage(webgl ? e.cause : e)
+        const help = requiredElement<HTMLButtonElement>('preview-help')
+        canvasContainer.replaceChildren(help)
+        help.hidden = false
+        help.onclick = () => dialog.showModal()
+        requiredElement<HTMLButtonElement>('btn-pause').disabled = true
+        requiredElement<HTMLButtonElement>('btn-fullscreen').disabled = true
+        dialog.showModal()
       }
     }
 
     // FPS loop
-    requestAnimationFrame(() => this._fpsLoop())
+    if (this.preview) requestAnimationFrame(() => this._fpsLoop())
 
     // Monaco
-    this._setBuild('', '—')
+    if (this.preview) this._setBuild('', '—')
+    else this._setBuild('error', 'Preview unavailable')
     try {
       await this._bootMonaco()
       requiredElement('monaco-loading').style.display = 'none'
@@ -1153,7 +1168,7 @@ export class IDE {
     const ids = ['btn-save', 'btn-run', 'btn-export', 'btn-new-file']
     for (const id of ids) {
       const el = document.getElementById(id)
-      if (el instanceof HTMLButtonElement) el.disabled = !on
+      if (el instanceof HTMLButtonElement) el.disabled = !on || (id === 'btn-run' && !this.preview)
     }
   }
 

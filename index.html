@@ -716,6 +716,31 @@
       overflow: hidden;
     }
 
+    #preview-help {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      height: fit-content;
+      width: fit-content;
+      max-width: 90%;
+    }
+    #preview-failure {
+      margin: auto;
+      width: min(440px, 92vw);
+      padding: 24px;
+      background: var(--bg-panel);
+      color: var(--text);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      font: 14px/1.55 var(--ui);
+    }
+    #preview-failure::backdrop { background: rgba(5, 5, 15, .78); }
+    #preview-failure h2 { font-size: 19px; color: var(--text-warn); }
+    #preview-failure p, #preview-failure details { margin: 12px 0; }
+    #preview-failure summary { color: var(--text-info); cursor: pointer; }
+    #preview-failure code { overflow-wrap: anywhere; }
+    #preview-failure form { display: flex; justify-content: flex-end; margin-top: 20px; }
+
     /* iOS Safari fullscreen fallback (no Fullscreen API on non-video elements) */
     #canvas-container.ios-fullscreen {
       position: fixed !important;
@@ -1002,7 +1027,9 @@
         <button class="canvas-btn" id="btn-fullscreen" title="Fullscreen canvas">⛶</button>
         <span id="fps-counter">— fps</span>
       </div>
-      <div id="canvas-container"></div>
+      <div id="canvas-container">
+        <button id="preview-help" class="canvas-btn" hidden>Preview unavailable · Show help</button>
+      </div>
     </div>
 
   </div><!-- /workspace -->
@@ -1041,6 +1068,18 @@
 
 <!-- Hidden file input -->
 <input type="file" id="file-input" accept=".zip,.ts,.js">
+
+<dialog id="preview-failure" aria-labelledby="preview-failure-title" aria-describedby="preview-failure-reason">
+  <h2 id="preview-failure-title">Preview unavailable</h2>
+  <p id="preview-failure-reason"></p>
+  <div id="graphics-help">
+    <p>Enable graphics acceleration in your browser settings, then relaunch the browser. In Chrome, open <code>chrome://settings/system</code> and turn on <strong>Use graphics acceleration when available</strong>.</p>
+    <p>If it’s already on, try updating your browser or opening Artlab in another browser that supports WebGL 2.</p>
+  </div>
+  <p>You can still edit and export your project.</p>
+  <details><summary>Technical details</summary><code id="preview-failure-detail"></code></details>
+  <form method="dialog"><button class="tb-btn accent" autofocus>Continue editing</button></form>
+</dialog>
 
 <!-- Examples gallery modal -->
 <div id="examples-modal" role="dialog" aria-modal="true" aria-labelledby="examples-title" style="display:none; position:fixed; inset:0; background:rgba(5,5,15,0.92); z-index:500; overflow-y:auto; padding:40px;">

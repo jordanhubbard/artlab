@@ -15,6 +15,8 @@ test.describe('IDE shell', () => {
 
   test('canvas is present', async ({ page }) => {
     await expect(page.locator('#canvas-container canvas')).toBeVisible()
+    await expect(page.locator('#preview-failure')).toBeHidden()
+    await expect(page.locator('#preview-help')).toBeHidden()
   })
 
   test('examples nav is populated', async ({ page }) => {
@@ -244,4 +246,34 @@ test.describe('IDE shell', () => {
     await page.waitForTimeout(2000)
     expect(errors).toHaveLength(0)
   })
+})
+
+test('WebGL 2 unavailable shows recovery steps and keeps editing available', async ({ page }) => {
+  await page.addInitScript(() => {
+    const canvas = HTMLCanvasElement.prototype
+    canvas.getContext = new Proxy(canvas.getContext, {
+      apply(target, receiver, args) {
+        return args[0] === 'webgl2' ? null : Reflect.apply(target, receiver, args)
+      },
+    })
+  })
+  await page.goto('./#hello-cube')
+  const dialog = page.getByRole('dialog', { name: 'Preview unavailable' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('WebGL 2')
+  await expect(dialog).toContainText('chrome://settings/system')
+  await dialog.getByText('Technical details').click()
+  await expect(dialog.locator('#preview-failure-detail')).toContainText('WebGL')
+  await dialog.getByRole('button', { name: 'Continue editing' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('#btn-export')).toBeEnabled()
+  await expect(page.locator('#btn-run')).toBeDisabled()
+  await expect(page.locator('#canvas-container canvas')).toHaveCount(0)
+  await page.locator('.ex-row[data-name="aurora"]').click()
+  await expect(page.locator('#pkg-name')).toContainText('aurora')
+  await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: /Show help/ }).click()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
 })
