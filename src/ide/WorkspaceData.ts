@@ -2,6 +2,7 @@ export interface PackageManifest {
   name: string
   entry: string
   version?: string
+  dependencies?: Record<string, string>
   [key: string]: unknown
 }
 
@@ -27,7 +28,11 @@ export function readManifest(value: unknown): PackageManifest {
   if (!record(value)) throw new TypeError('Manifest must be a JSON object')
   if (typeof value.entry !== 'string' || !value.entry.trim()) throw new TypeError('Manifest requires a non-empty string entry')
   if (typeof value.name !== 'string' || !value.name.trim()) throw new TypeError('"name" must be a non-empty string')
-  if (value.version !== undefined && typeof value.version !== 'string') throw new TypeError('"version" must be a string')
+  if (value.version !== undefined && (typeof value.version !== 'string' || !value.version.trim())) throw new TypeError('"version" must be a string')
+  if (value.dependencies !== undefined && (!record(value.dependencies) ||
+      Object.values(value.dependencies).some(url => typeof url !== 'string'))) {
+    throw new TypeError('Manifest dependencies must map names to strings')
+  }
   return { ...value, name: value.name, entry: value.entry, version: value.version }
 }
 
@@ -49,7 +54,15 @@ export function readSavedProject(value: unknown) {
   if (value.activeFile !== null && value.activeFile !== undefined && typeof value.activeFile !== 'string') {
     throw new TypeError('Saved active file must be a string')
   }
-  return { manifest, artFiles, activeFile: value.activeFile ?? null }
+  const assetFiles = new Map<string, Uint8Array<ArrayBuffer>>()
+  if (value.assetFiles !== undefined) {
+    if (!record(value.assetFiles)) throw new TypeError('Invalid saved assets')
+    for (const [path, bytes] of Object.entries(value.assetFiles)) {
+      if (!(bytes instanceof Uint8Array) || artFiles.has(path)) throw new TypeError(`Invalid saved asset: ${path}`)
+      assetFiles.set(path, bytes.slice())
+    }
+  }
+  return { manifest, artFiles, assetFiles, activeFile: value.activeFile ?? null }
 }
 
 export function parseTutorial(source: string): Tutorial {

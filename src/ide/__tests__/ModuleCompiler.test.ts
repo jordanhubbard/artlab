@@ -84,3 +84,14 @@ it('resolves computed package asset URLs to owned blobs and revokes them on disp
   result.dispose()
   await expect(fetch(asset)).rejects.toThrow()
 })
+
+it('keeps literal filenames distinct from URL fragments and escapes', async () => {
+  const entry = 'café #1/100%25.ts'
+  const result = await compile({
+    [entry]: "export { value } from './demo#1.ts'; export const url = import.meta.url",
+    'café #1/demo#1.ts': 'export const value = 1',
+  }, entry)
+  expect(await execute(result.code)).toMatchObject({
+    value: 1, url: 'https://example.org/artlab/caf%C3%A9%20%231/100%2525.ts',
+  })
+})

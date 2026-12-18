@@ -15,6 +15,11 @@ test('restores source as text and rejects malformed saved workspaces', () => {
     manifest: { name: 'study', entry: 'main.ts' },
     artFiles: { 'main.ts': 'export function setup() {}' }, activeFile: 'main.ts',
   }
+  expect(readSavedProject(project).assetFiles.size).toBe(0)
+  const bytes = new Uint8Array([0, 255, 128])
+  expect(readSavedProject({ ...project, assetFiles: { 'data.bin': bytes } }).assetFiles.get('data.bin')).toEqual(bytes)
+  expect(() => readSavedProject({ ...project, assetFiles: { 'data.bin': [42] } })).toThrow(TypeError)
+  expect(() => parseManifest('{"name":"demo","entry":"main.ts","dependencies":{"lib":42}}')).toThrow(TypeError)
   expect(readSavedProject(project).artFiles.get('main.ts')).toContain('setup')
   for (const value of [{ ...project, artFiles: { 'main.ts': 42 } }, { ...project, activeFile: {} }, { manifest: project.manifest }]) {
     expect(() => readSavedProject(value)).toThrow(TypeError)

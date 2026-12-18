@@ -16,9 +16,14 @@ export interface CompilerOptions {
 const ROOT = 'https://workspace.artlab.invalid/'
 const EXTERNALS = new Set(['three', 'tone', 'manifold-3d', '@dimforge/rapier3d-compat'])
 
+// Workspace keys are literal filenames. Escape URL delimiters before normalization.
+function filePath(path: string) {
+  return path.split('/').map(encodeURIComponent).join('/')
+}
+
 /** Resolve a workspace path with URL semantics, independent of the hosting subpath. */
 export function resolvePath(path: string, importer = '') {
-  return decodeURIComponent(new URL(path, new URL(importer, ROOT)).pathname.slice(1))
+  return decodeURIComponent(new URL(filePath(path), new URL(filePath(importer), ROOT)).pathname.slice(1))
 }
 
 /** Bundle editable JS/TS modules, including cycles, re-exports, and literal dynamic imports. */
@@ -41,7 +46,7 @@ export class ModuleCompiler {
     const rollup = this._rollup ?? (await import('@rollup/browser')).rollup
     const compiler = this
     const assetURLs = Object.fromEntries([...assetFiles].map(([path, bytes]) => [
-      new URL(path, this.baseURL).href, URL.createObjectURL(new Blob([bytes])),
+      new URL(filePath(path), this.baseURL).href, URL.createObjectURL(new Blob([bytes])),
     ]))
     const dispose = () => Object.values(assetURLs).forEach(url => URL.revokeObjectURL(url))
     let bundle: RollupBuild | undefined
@@ -121,7 +126,7 @@ export class ModuleCompiler {
             return code === source ? null : { code, map }
           },
           resolveImportMeta(property, { moduleId }) {
-            if (property === 'url') return JSON.stringify(new URL(moduleId, compiler.baseURL).href)
+            if (property === 'url') return JSON.stringify(new URL(filePath(moduleId), compiler.baseURL).href)
             return null
           },
         }],

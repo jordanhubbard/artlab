@@ -14,6 +14,7 @@ test('CLI scaffolds an executable sketch using shared context and scoped input',
   try {
     execFileSync(process.execPath, [resolve('bin/artlab.ts'), 'create', 'fresh-demo'], { cwd: directory })
     const pkg = join(directory, 'fresh-demo')
+    expect(execFileSync(process.execPath, [resolve('bin/artlab.ts'), 'build', pkg], { encoding: 'utf8' })).toContain('Build succeeded')
     const manifest = parseManifest(readFileSync(join(pkg, 'artlab.json'), 'utf8'))
     expect(manifest.entry).toBe('main.ts')
     const source = readFileSync(join(pkg, manifest.entry), 'utf8')

@@ -5,7 +5,7 @@
  * Subcommands:
  *   create <name>   Scaffold a new Artlab package
  *   serve  [dir]    Start a Vite dev server for the package
- *   build  [dir]    Transpile .art files (syntax/semantic check)
+ *   build  [dir]    Check sketch syntax and imports
  *   pack   [dir]    Bundle a package directory into <name>-<version>.zip
  *   upgrade [zip]   Re-fetch pinned URL deps and rewrite the zip
  */
@@ -15,7 +15,9 @@ import fs                              from 'node:fs'
 import path                            from 'node:path'
 import { spawnSync, spawn }            from 'node:child_process'
 import { createRequire }               from 'node:module'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { parseManifest, errorMessage } from '../src/ide/WorkspaceData.ts'
+import { ModuleCompiler, resolvePath } from '../src/ide/ModuleCompiler.ts'
 import zlib                            from 'node:zlib'
 
 // ── Paths ─────────────────────────────────────────────────────────────────────
@@ -36,7 +38,7 @@ function usage() {
 Usage:
   artlab create <name>     Create a new Artlab package scaffold
   artlab serve  [dir]      Start a dev server (default: current dir)
-  artlab build  [dir]      Transpile .art files — syntax/semantic check
+  artlab build  [dir]      Check sketch syntax and imports
   artlab pack   [dir]      Bundle dir into <name>-<version>.zip
   artlab upgrade [zip]     Re-fetch pinned URL deps and update the zip
 `.trim())
@@ -299,101 +301,44 @@ function cmdServe(dir?: string) {
 
 // ── Subcommand: build ─────────────────────────────────────────────────────────
 
-interface BuildDiagnostic { line: number; col: number; message: string }
-interface BuildResult { ok: boolean; warnings: BuildDiagnostic[]; errors: BuildDiagnostic[] }
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-function isDiagnostic(value: unknown): value is BuildDiagnostic {
-  return isRecord(value) && typeof value.line === 'number' && typeof value.col === 'number' && typeof value.message === 'string'
-}
-function buildResult(value: unknown): BuildResult {
-  if (!isRecord(value) || typeof value.ok !== 'boolean' || !Array.isArray(value.warnings) || !value.warnings.every(isDiagnostic) || !Array.isArray(value.errors) || !value.errors.every(isDiagnostic)) {
-    die('DSL Transpiler returned an invalid result')
+function packageManifest(target: string) {
+  const manifest = parseManifest(fs.readFileSync(path.join(target, 'artlab.json'), 'utf8'))
+  const entry = resolvePath(manifest.entry)
+  if (!fs.statSync(path.join(target, entry), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`Entry file not found: ${manifest.entry}`)
   }
-  return { ok: value.ok, warnings: value.warnings, errors: value.errors }
+  return { ...manifest, entry }
 }
-function errorMessage(error: unknown): string { return error instanceof Error ? error.message : String(error) }
-interface CliManifest { name: string; version: string; dependencies: Record<string, string> }
-function readManifest(source: string): CliManifest {
-  const value: unknown = JSON.parse(source)
-  if (!isRecord(value) || typeof value.name !== 'string' || !value.name || typeof value.version !== 'string' || !value.version) die('artlab.json must have string "name" and "version" fields')
-  const dependencies = value.dependencies ?? {}
-  if (!isRecord(dependencies)) die('artlab.json dependencies must be an object')
-  const validated: Record<string, string> = {}
-  for (const [name, url] of Object.entries(dependencies)) {
-    if (typeof url !== 'string') die(`Dependency "${name}" must be a string`)
-    validated[name] = url
-  }
-  return { name: value.name, version: value.version, dependencies: validated }
-}
-async function cmdBuild(dir?: string) {
-  const target = path.resolve(process.cwd(), dir ?? '.')
 
-  if (!fs.existsSync(target)) die(`directory not found: ${target}`)
-
-  // Dynamically import the DSL Transpiler (ESM from src/)
-  const transpilerPath = pathToFileURL(path.join(ROOT, 'src', 'dsl', 'Transpiler.ts')).href
-  let transpiler: { transpile(source: string): unknown }
+async function cmdBuild(dir = '.') {
   try {
-    const module: unknown = await import(transpilerPath)
-    if (!isRecord(module) || typeof module.Transpiler !== 'function') die('DSL module must export a Transpiler constructor')
-    const instance: unknown = Reflect.construct(module.Transpiler, [])
-    if (!isRecord(instance) || typeof instance.transpile !== 'function') die('DSL Transpiler must implement transpile(source)')
-    const compile = instance.transpile.bind(instance)
-    transpiler = { transpile(source: string): unknown { return compile(source) } }
-  } catch (err) {
-    die(`Could not load DSL Transpiler: ${errorMessage(err)}`)
-  }
-
-  // Gather all .art files recursively
-  const artFiles: string[] = []
-  function walk(d: string) {
-    for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
-      const full = path.join(d, entry.name)
-      if (entry.isDirectory()) {
-        walk(full)
-      } else if (entry.isFile() && entry.name.endsWith('.art')) {
-        artFiles.push(full)
+    const target = path.resolve(dir)
+    const manifest = packageManifest(target)
+    const { rollup } = await import('rollup')
+    // Match the IDE's workspace-first resolution without executing sketch code.
+    function locate(id: string) {
+      const roots = id.startsWith('src/') ? [target, ROOT] : [target]
+      for (const root of roots) {
+        const file = path.resolve(root, id)
+        if (file.startsWith(root + path.sep) && fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return file
       }
     }
-  }
-  walk(target)
-
-  if (artFiles.length === 0) {
-    console.log('No .art files found.')
-    return
-  }
-
-  let anyError = false
-
-  for (const file of artFiles) {
-    const src    = fs.readFileSync(file, 'utf8')
-    const rel    = path.relative(target, file)
-    const result = buildResult(transpiler.transpile(src))
-
-    if (result.warnings.length > 0) {
-      for (const w of result.warnings) {
-        console.warn(`  warn  ${rel}:${w.line}:${w.col}  ${w.message}`)
-      }
-    }
-
-    if (!result.ok) {
-      anyError = true
-      for (const e of result.errors) {
-        console.error(`  error ${rel}:${e.line}:${e.col}  ${e.message}`)
-      }
-      console.error(`  FAIL  ${rel}`)
-    } else {
-      console.log(`  ok    ${rel}`)
-    }
-  }
-
-  if (anyError) {
-    console.error(`\nBuild failed.`)
-    process.exit(1)
-  } else {
-    console.log(`\nBuild succeeded (${artFiles.length} file${artFiles.length !== 1 ? 's' : ''}).`)
+    const compiler = new ModuleCompiler({
+      rollup, baseURL: 'https://workspace.artlab.invalid/',
+      library: {
+        has: id => !!locate(id),
+        async read(id) {
+          const file = locate(id)
+          if (!file) throw new Error(`Source not found: ${id}`)
+          return fs.promises.readFile(file, 'utf8')
+        },
+      },
+    })
+    const build = await compiler.compile({ manifest, artFiles: new Map() })
+    build.dispose()
+    console.log(`Build succeeded (${build.dependencies.size} modules).`)
+  } catch (error) {
+    die(`Build failed: ${errorMessage(error)}`)
   }
 }
 
@@ -407,14 +352,16 @@ function cmdPack(dir?: string) {
   const manifestPath = path.join(target, 'artlab.json')
   if (!fs.existsSync(manifestPath)) die(`artlab.json not found in: ${target}`)
 
-  let manifest: CliManifest
+  let manifest
   try {
-    manifest = readManifest(fs.readFileSync(manifestPath, 'utf8'))
+    manifest = packageManifest(target)
   } catch (err) {
     die(`Failed to read artlab.json: ${errorMessage(err)}`)
   }
-
-  if (!manifest.name || !manifest.version) die('artlab.json must have "name" and "version" fields')
+  if (!manifest.version) die('Packing requires a version')
+  const outName = `${manifest.name}-${manifest.version}.zip`
+  if (/[\\/]/.test(outName)) die('Package name and version cannot contain path separators')
+  const outPath = path.join(fs.realpathSync('.'), outName)
 
   // Collect all files recursively (relative paths within the zip)
   const entries: ZipEntry[] = []
@@ -424,12 +371,12 @@ function cmdPack(dir?: string) {
       const relPath = base ? `${base}/${entry.name}` : entry.name
       if (entry.isDirectory()) {
         walk(full, relPath)
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() && full !== outPath) {
         entries.push({ name: relPath, data: fs.readFileSync(full) })
       }
     }
   }
-  walk(target, '')
+  walk(fs.realpathSync(target), '')
 
   // Filter to forward-slash paths, drop any empty-string names
   const zipEntries = entries
@@ -437,8 +384,6 @@ function cmdPack(dir?: string) {
     .map(e => ({ name: e.name.replace(/^\//, ''), data: e.data }))
 
   const zipBuf   = buildZip(zipEntries)
-  const outName  = `${manifest.name}-${manifest.version}.zip`
-  const outPath  = path.resolve(process.cwd(), outName)
 
   fs.writeFileSync(outPath, zipBuf)
   console.log(`Packed ${zipEntries.length} files → ${outPath}`)
@@ -461,9 +406,9 @@ async function cmdUpgrade(zipArg?: string) {
   const manifestEntry = entries.find(e => e.name === 'artlab.json')
   if (!manifestEntry) die('artlab.json not found in zip')
 
-  let manifest: CliManifest
+  let manifest
   try {
-    manifest = readManifest(manifestEntry.data.toString('utf8'))
+    manifest = parseManifest(manifestEntry.data.toString('utf8'))
   } catch (err) {
     die(`Failed to parse artlab.json: ${errorMessage(err)}`)
   }
