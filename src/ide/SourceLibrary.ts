@@ -15,6 +15,22 @@ const renamedExamples = new Map([
   ['lycoming-io-360', 'superior-io-360'],
 ])
 
+// An open tab can outlive a release's hashed chunks. Production also
+// publishes the original example files at stable paths under the app base.
+async function readSource(path: string, load: () => Promise<string>) {
+  try {
+    return await load()
+  } catch (error) {
+    if (!import.meta.env.PROD || !path.startsWith('examples/')) throw error
+    const base = new URL(import.meta.env.BASE_URL, location.href)
+    const response = await fetch(new URL(path, base), { cache: 'no-cache' })
+    if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+      throw new Error(`Could not load ${path}. Reload Artlab to get the latest examples.`, { cause: error })
+    }
+    return response.text()
+  }
+}
+
 /** Lazy, searchable source catalog; workspace edits always take precedence. */
 export class SourceLibrary {
   readonly loaders: Map<string, () => Promise<string>>
@@ -28,7 +44,7 @@ export class SourceLibrary {
   async read(path: string) {
     const read = this.loaders.get(path)
     if (!read) throw new Error(`Source not found: ${path}`)
-    return read()
+    return readSource(path, read)
   }
 
   async missingModules(entry: string, existing: Map<string, Uint8Array<ArrayBuffer>>) {
@@ -39,7 +55,7 @@ export class SourceLibrary {
     for (const [path, load] of Object.entries(modules)) {
       if (!path.startsWith(prefix)) continue
       const target = `examples/${name}/assets/${path.slice(prefix.length)}`
-      if (!existing.has(target)) missing.set(target, new TextEncoder().encode(await load()))
+      if (!existing.has(target)) missing.set(target, new TextEncoder().encode(await readSource(path.slice(1), load)))
     }
     return missing
   }

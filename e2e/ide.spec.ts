@@ -277,3 +277,13 @@ test('WebGL 2 unavailable shows recovery steps and keeps editing available', asy
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 })
+
+test('opens an example from its original manifest when a lazy chunk is missing', async ({ page }) => {
+  await page.goto('./#marble-run')
+  await expect(page.locator('#canvas-help')).toContainText('tilt model', { timeout: 25_000 })
+  await page.route('**/assets/artlab-*.js', route => route.abort())
+  const manifest = page.waitForResponse('**/examples/motion-scale-lantern/artlab.json')
+  await page.locator('.ex-row[data-name="motion-scale-lantern"]').click()
+  expect((await manifest).ok()).toBe(true)
+  await expect(page).toHaveURL(/#motion-scale-lantern$/)
+})
