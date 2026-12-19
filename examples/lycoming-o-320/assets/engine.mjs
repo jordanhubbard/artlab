@@ -24772,7 +24772,7 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
   dataPlateMesh = null;
   lastEmit = 0;
   panelHandler;
-  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, rpm: 800, timeScale: 0.05, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 0.05, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
   constructor(e23) {
     this.container = e23, this.renderer = new Yu({ antialias: true, alpha: true, powerPreference: `high-performance`, preserveDrawingBuffer: true }), this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)), this.renderer.outputColorSpace = Ze, this.renderer.toneMapping = 4, this.renderer.toneMappingExposure = 1.02, this.renderer.shadowMap.enabled = true, this.renderer.shadowMap.type = 1, this.renderer.setClearColor(0, 0), this.renderer.info.autoReset = false, e23.appendChild(this.renderer.domElement), this.renderer.domElement.setAttribute(`aria-label`, `Interactive 3D Lycoming O-320 Series engine`), this.camera = new ss(30, 1, 1, 1200), this.controls = new ad(this.camera, this.renderer.domElement), this.controls.enableDamping = true, this.controls.dampingFactor = 0.08, this.controls.minDistance = 12, this.controls.maxDistance = 260, this.controls.addEventListener(`change`, () => this.dirty = true), this.snap = this.makeSnapshot(false);
   }
@@ -25028,8 +25028,26 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
       n3.map = Vf(t3.model, `${t3.ratedHP} @ ${t3.ratedRPM} RPM`, t3.compressionRatio), n3.needsUpdate = true, r3?.dispose();
     }
   }
+  syncAudio() {
+    if (!this.audio) return;
+    if (!this.state.running || !this.state.sound || this.state.mag === "OFF") {
+      this.audio.stop();
+      return;
+    }
+    this.audio.start().catch(() => {
+      this.state.sound = false;
+      this.toast("Audio unavailable. Click Sound to retry.");
+      this.emit();
+    });
+  }
+  setSound(enabled) {
+    this.state.sound = enabled;
+    this.syncAudio();
+    this.emit();
+  }
+  cylinderInstalled = (id) => !this.isRemoved("cyl_assy_" + id) && !this.isRemoved("piston_assy_" + id);
   setRunning(e23, t2) {
-    this.state.running = e23, t2 !== void 0 && (this.state.rpm = t2), this.dirty = true, this.emit();
+    this.state.running = e23, this.syncAudio(), t2 !== void 0 && (this.state.rpm = t2), this.dirty = true, this.emit();
   }
   setRpm(e23) {
     this.state.rpm = e23, this.emit();
@@ -25038,9 +25056,10 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
     this.state.timeScale = Math.max(0.01, Math.min(1, e23)), this.emit();
   }
   setMag(e23) {
-    this.state.mag = e23, this.dirty = true, this.emit();
+    this.state.mag = e23, this.syncAudio(), this.dirty = true, this.emit();
   }
   setCrankAngle(e23) {
+    this.audio?.stop();
     this.state.theta = (e23 % 720 + 720) % 720, this.updateKinematics(), this.dirty = true, this.emit();
   }
   stepCrank(e23) {
@@ -25092,6 +25111,9 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
         break;
       case `set_configuration`:
         this.setConfiguration(e23.patch);
+        break;
+      case "set_sound":
+        this.setSound(e23.enabled);
         break;
       case `set_running`:
         e23.timeScale !== void 0 && this.setTimeScale(e23.timeScale), e23.mag !== void 0 && this.setMag(e23.mag), this.setRunning(e23.running, e23.rpm);
@@ -25276,7 +25298,11 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
     }
     if (this.controls.update() && (n2 = true), this.updateParts(t2) && (n2 = true), this.state.running) {
       let e24 = this.state.mag === `L` || this.state.mag === `R` ? 125 : this.state.mag === `OFF` ? this.state.rpm * 0.65 : 0, r3 = Math.max(15, this.state.rpm - e24), i2 = this.state.rpm <= 900 ? 1 + 0.07 * Math.sin(this.state.theta * Math.PI / 360) : 1;
-      this.state.theta = (this.state.theta + r3 * 6 * t2 * this.state.timeScale * i2) % 720, this.updateKinematics(), n2 = true, performance.now() - this.lastEmit > 120 && this.emit();
+      const advance = r3 * 6 * t2 * this.state.timeScale * i2;
+      if (this.state.sound && this.state.mag !== "OFF") {
+        this.audio?.advance(this.state.theta, advance, t2, nf, this.cylinderInstalled);
+      }
+      this.state.theta = (this.state.theta + advance) % 720, this.updateKinematics(), n2 = true, performance.now() - this.lastEmit > 120 && this.emit();
     }
     let r2 = performance.now();
     n2 && (this.lastActive = r2), n2 || this.dirty ? (this.draw(!n2), this.lastFrameMs = performance.now() - r2, this.frameCount++, this.dirty = false, this.needsRefine = n2) : this.needsRefine && r2 - this.lastActive > 220 && (this.draw(true), this.needsRefine = false, this.frameCount++);
@@ -25479,7 +25505,11 @@ function jg({ viewer: e23, snap: t2, open: n2, onToggle: r2 }) {
     }
     return e24;
   })();
-  return (0, $.jsxs)(`footer`, { className: `dock glass ${n2 ? `` : `closed`}`, children: [(0, $.jsx)(`button`, { className: `dock-toggle`, onClick: r2, "aria-label": n2 ? `Collapse timeline` : `Expand timeline`, children: n2 ? (0, $.jsx)(hh, { size: 14 }) : (0, $.jsx)(yh, { size: 14 }) }), n2 ? (0, $.jsxs)(`div`, { className: `dock-grid`, children: [(0, $.jsxs)(`div`, { className: `dock-left`, children: [(0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`label`, { className: `lbl`, htmlFor: `scrub`, children: `Teardown` }), (0, $.jsx)(`input`, { id: `scrub`, type: `range`, min: 0, max: 1e3, value: Math.round(t2.scrub * 1e3), onChange: (t3) => e23.setScrubber(Number(t3.target.value) / 1e3), className: `slider wide`, "aria-label": `Teardown scrubber` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.scrub * 100), `%`] }), (0, $.jsx)(`label`, { className: `lbl`, htmlFor: `explode`, children: `Explode` }), (0, $.jsx)(`input`, { id: `explode`, type: `range`, min: 0, max: 100, value: Math.round(t2.explode * 100), onChange: (t3) => e23.setExplode(Number(t3.target.value) / 100), className: `slider`, "aria-label": `Exploded view` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.explode * 100), `%`] })] }), (0, $.jsxs)(`div`, { className: `row pills`, children: [(0, $.jsx)(`button`, { className: `pill ${a2 === 0 ? `on` : ``}`, onClick: () => e23.setStage(0), children: `Assembled` }), Bd.map((t3) => (0, $.jsxs)(`button`, { className: `pill ${a2 === t3.id ? `on` : ``}`, title: t3.name, onClick: () => e23.setStage(t3.id), children: [(0, $.jsxs)(`b`, { children: [`S`, t3.id] }), ` `, t3.short] }, t3.id))] }), (0, $.jsxs)(`div`, { className: `row tray-row`, children: [(0, $.jsxs)(`button`, { className: `act primary sm`, onClick: () => e23.removeNext(), disabled: !o2, title: o2 ? `Next: ${Ud[o2].name}` : `Teardown complete`, children: [(0, $.jsx)(rg, { size: 13 }), ` Next Step`] }), (0, $.jsxs)(`div`, { className: `tray`, "aria-label": `Removed parts tray`, children: [i2 === 0 && (0, $.jsx)(`span`, { className: `muted`, children: `Removed Parts Tray: double-click any legal part or press Next Step to stage it here.` }), [...t2.removed].reverse().slice(0, 40).map((t3) => (0, $.jsxs)(`button`, { className: `tray-chip`, onClick: () => e23.restorePart(t3), title: `Reinstall ${Ud[t3].name}`, children: [(0, $.jsxs)(`span`, { className: `tc-stage`, children: [`S`, Ud[t3].stage] }), Mg(Ud[t3].name)] }, t3))] }), i2 > 0 && (0, $.jsxs)(`button`, { className: `act sm`, onClick: () => e23.restoreAll(), children: [(0, $.jsx)(yg, { size: 13 }), ` Reassemble All`] })] })] }), (0, $.jsxs)(`div`, { className: `dock-right`, children: [(0, $.jsxs)(`div`, { className: `run-head`, children: [(0, $.jsxs)(`button`, { className: `run-btn ${t2.running ? `on` : ``}`, onClick: () => e23.setRunning(!t2.running), children: [t2.running ? (0, $.jsx)(Vh, { size: 13 }) : (0, $.jsx)(Uh, { size: 13 }), ` `, t2.running ? `Running` : `Run`] }), (0, $.jsxs)(`span`, { className: `rpm`, children: [t2.running ? Math.max(15, t2.rpm - (t2.mag === `L` || t2.mag === `R` ? 125 : 0)) : 0, ` `, (0, $.jsx)(`small`, { children: `RPM` })] }), (0, $.jsxs)(`span`, { className: `theta`, children: [`\u03B8 `, t2.theta.toFixed(0), `\xB0`] }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(-15), title: `Back 15\xB0`, children: (0, $.jsx)(lg, { size: 12 }) }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(15), title: `Forward 15\xB0`, children: (0, $.jsx)(dg, { size: 12 }) })] }), (0, $.jsx)(`div`, { className: `row pills small`, children: Ag.map((n3) => (0, $.jsx)(`button`, { "data-rpm-preset": true, className: `pill ${t2.rpm === n3.rpm ? `on` : ``}`, onClick: () => e23.setRunning(true, n3.rpm), children: n3.label }, n3.label)) }), (0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`span`, { className: `lbl`, children: `Mags` }), (0, $.jsx)(`div`, { className: `seg small`, children: [`OFF`, `L`, `R`, `BOTH`].map((n3) => (0, $.jsx)(`button`, { className: t2.mag === n3 ? `on` : ``, onClick: () => e23.setMag(n3), children: n3 }, n3)) }), (0, $.jsx)(`span`, { className: `lbl`, children: `Speed` }), (0, $.jsx)(`input`, { type: `range`, min: 1, max: 100, value: Math.round(t2.timeScale * 100), onChange: (t3) => e23.setTimeScale(Number(t3.target.value) / 100), className: `slider short`, "aria-label": `Time scale` }), (0, $.jsxs)(`span`, { className: `val`, "data-slowmo-readout": true, children: [t2.timeScale.toFixed(2), `\xD7`] })] }), (0, $.jsxs)(`div`, { className: `firing`, "aria-label": `Firing order 1-3-2-4`, children: [(0, $.jsx)(Dh, { size: 12 }), tf.map((e24) => (0, $.jsx)(`span`, { className: `fo ${e24 === s2 ? `hot` : ``} ${e24 % 2 == 0 ? `lh` : `rh`}`, children: e24 }, e24)), (0, $.jsx)(`span`, { className: `muted fo-note`, "data-magneto-legend": true, children: `1-3-2-4 \xB7 25\xB0 BTC \xB7 L: LH-top/RH-bot \xB7 R: RH-top/LH-bot` })] })] })] }) : (0, $.jsxs)(`div`, { className: `dock-mini`, children: [`Teardown `, Math.round(t2.scrub * 100), `% \xB7 `, i2, `/`, Hd.length, ` removed \xB7 Explode `, Math.round(t2.explode * 100), `% \xB7 `, t2.running ? `Running ${t2.rpm} RPM` : `Stopped`] })] });
+  return (0, $.jsxs)(`footer`, { className: `dock glass ${n2 ? `` : `closed`}`, children: [(0, $.jsx)(`button`, { className: `dock-toggle`, onClick: r2, "aria-label": n2 ? `Collapse timeline` : `Expand timeline`, children: n2 ? (0, $.jsx)(hh, { size: 14 }) : (0, $.jsx)(yh, { size: 14 }) }), n2 ? (0, $.jsxs)(`div`, { className: `dock-grid`, children: [(0, $.jsxs)(`div`, { className: `dock-left`, children: [(0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`label`, { className: `lbl`, htmlFor: `scrub`, children: `Teardown` }), (0, $.jsx)(`input`, { id: `scrub`, type: `range`, min: 0, max: 1e3, value: Math.round(t2.scrub * 1e3), onChange: (t3) => e23.setScrubber(Number(t3.target.value) / 1e3), className: `slider wide`, "aria-label": `Teardown scrubber` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.scrub * 100), `%`] }), (0, $.jsx)(`label`, { className: `lbl`, htmlFor: `explode`, children: `Explode` }), (0, $.jsx)(`input`, { id: `explode`, type: `range`, min: 0, max: 100, value: Math.round(t2.explode * 100), onChange: (t3) => e23.setExplode(Number(t3.target.value) / 100), className: `slider`, "aria-label": `Exploded view` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.explode * 100), `%`] })] }), (0, $.jsxs)(`div`, { className: `row pills`, children: [(0, $.jsx)(`button`, { className: `pill ${a2 === 0 ? `on` : ``}`, onClick: () => e23.setStage(0), children: `Assembled` }), Bd.map((t3) => (0, $.jsxs)(`button`, { className: `pill ${a2 === t3.id ? `on` : ``}`, title: t3.name, onClick: () => e23.setStage(t3.id), children: [(0, $.jsxs)(`b`, { children: [`S`, t3.id] }), ` `, t3.short] }, t3.id))] }), (0, $.jsxs)(`div`, { className: `row tray-row`, children: [(0, $.jsxs)(`button`, { className: `act primary sm`, onClick: () => e23.removeNext(), disabled: !o2, title: o2 ? `Next: ${Ud[o2].name}` : `Teardown complete`, children: [(0, $.jsx)(rg, { size: 13 }), ` Next Step`] }), (0, $.jsxs)(`div`, { className: `tray`, "aria-label": `Removed parts tray`, children: [i2 === 0 && (0, $.jsx)(`span`, { className: `muted`, children: `Removed Parts Tray: double-click any legal part or press Next Step to stage it here.` }), [...t2.removed].reverse().slice(0, 40).map((t3) => (0, $.jsxs)(`button`, { className: `tray-chip`, onClick: () => e23.restorePart(t3), title: `Reinstall ${Ud[t3].name}`, children: [(0, $.jsxs)(`span`, { className: `tc-stage`, children: [`S`, Ud[t3].stage] }), Mg(Ud[t3].name)] }, t3))] }), i2 > 0 && (0, $.jsxs)(`button`, { className: `act sm`, onClick: () => e23.restoreAll(), children: [(0, $.jsx)(yg, { size: 13 }), ` Reassemble All`] })] })] }), (0, $.jsxs)(`div`, { className: `dock-right`, children: [(0, $.jsxs)(`div`, { className: `run-head`, children: [(0, $.jsxs)(`button`, { className: `run-btn ${t2.running ? `on` : ``}`, onClick: () => e23.setRunning(!t2.running), children: [t2.running ? (0, $.jsx)(Vh, { size: 13 }) : (0, $.jsx)(Uh, { size: 13 }), ` `, t2.running ? `Running` : `Run`] }), (0, $.jsxs)(`span`, { className: `rpm`, children: [t2.running ? Math.max(15, t2.rpm - (t2.mag === `L` || t2.mag === `R` ? 125 : 0)) : 0, ` `, (0, $.jsx)(`small`, { children: `RPM` })] }), (0, $.jsxs)(`span`, { className: `theta`, children: [`\u03B8 `, t2.theta.toFixed(0), `\xB0`] }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(-15), title: `Back 15\xB0`, children: (0, $.jsx)(lg, { size: 12 }) }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(15), title: `Forward 15\xB0`, children: (0, $.jsx)(dg, { size: 12 }) })] }), (0, $.jsx)(`div`, { className: `row pills small`, children: Ag.map((n3) => (0, $.jsx)(`button`, { "data-rpm-preset": true, className: `pill ${t2.rpm === n3.rpm ? `on` : ``}`, onClick: () => e23.setRunning(true, n3.rpm), children: n3.label }, n3.label)) }), (0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`span`, { className: `lbl`, children: `Mags` }), (0, $.jsx)(`div`, { className: `seg small`, children: [`OFF`, `L`, `R`, `BOTH`].map((n3) => (0, $.jsx)(`button`, { className: t2.mag === n3 ? `on` : ``, onClick: () => e23.setMag(n3), children: n3 }, n3)) }), (0, $.jsx)(`span`, { className: `lbl`, children: `Speed` }), (0, $.jsx)(`input`, { type: `range`, min: 1, max: 100, value: Math.round(t2.timeScale * 100), onChange: (t3) => e23.setTimeScale(Number(t3.target.value) / 100), className: `slider short`, "aria-label": `Time scale` }), (0, $.jsxs)(`span`, { className: `val`, "data-slowmo-readout": true, children: [t2.timeScale.toFixed(2), `\xD7`] })] }), (0, $.jsxs)(`div`, { className: `firing`, "aria-label": `Firing order 1-3-2-4`, children: [(0, $.jsx)(Dh, { size: 12 }), tf.map((e24) => (0, $.jsx)(`span`, { className: `fo ${e24 === s2 ? `hot` : ``} ${e24 % 2 == 0 ? `lh` : `rh`}`, children: e24 }, e24)), (0, $.jsx)("button", {
+    className: t2.sound ? "chip-btn on" : "chip-btn", "aria-pressed": t2.sound,
+    title: t2.sound ? "Mute cylinder firing" : "Enable cylinder firing sounds",
+    onClick: () => e23.setSound(!t2.sound), children: "Sound"
+  }), (0, $.jsx)(`span`, { className: `muted fo-note`, "data-magneto-legend": true, children: `1-3-2-4 \xB7 25\xB0 BTC \xB7 L: LH-top/RH-bot \xB7 R: RH-top/LH-bot` })] })] })] }) : (0, $.jsxs)(`div`, { className: `dock-mini`, children: [`Teardown `, Math.round(t2.scrub * 100), `% \xB7 `, i2, `/`, Hd.length, ` removed \xB7 Explode `, Math.round(t2.explode * 100), `% \xB7 `, t2.running ? `Running ${t2.rpm} RPM` : `Stopped`] })] });
 }
 function Mg(e23) {
   return e23.replace(/\s*\(.*?\)\s*/g, ` `).replace(/Marvel-Schebler |PA-18 |OEM /, ``).trim().slice(0, 32);
@@ -25546,12 +25576,13 @@ function Vg({ viewer: e23, snap: t2 }) {
     return (0, $.jsxs)(`button`, { style: { left: n3, top: r3 }, onClick: () => e23.select(t3, true), children: [(0, $.jsx)(`b`, { children: s2 }), (0, $.jsx)(`span`, { children: o2 })] }, t3);
   }) });
 }
-var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, rpm: 800, timeScale: 0.05, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 0.05, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
 function Wg({ mount }) {
   let e23 = (0, l.useRef)(null), [t2, n2] = (0, l.useState)(null), [r2, i2] = (0, l.useState)(null), [a2, o2] = (0, l.useState)(true), [s2, c2] = (0, l.useState)(true), [u2, d2] = (0, l.useState)(true), [f2, p2] = (0, l.useState)(false), [m2, h2] = (0, l.useState)(false), [g2, _2] = (0, l.useState)(`models`), [v2, y2] = (0, l.useState)(false), [b2, x2] = (0, l.useState)({ x: 0, y: 0 });
   (0, l.useEffect)(() => {
     if (!e23.current) return;
     const engine = mount.engine = new Ym(e23.current)
+    engine.audio = mount.audio
     engine.root = mount.root
     mount.scene.add(engine.scene)
     engine.init().then(() => { if (!mount.closed) n2(engine) }, mount.fail)
@@ -25600,14 +25631,14 @@ const styles = ":host{--sans:ui-sans-serif, system-ui, -apple-system, \"Segoe UI
 
 // The application owns one renderer per mount. Artlab owns the frame clock
 // and the scene graph. The original renderer handles its custom GTAO pass.
-export function createEngine(host, scene, root) {
+export function createEngine(host, scene, root, audio) {
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
   style.textContent = styles
   const node = document.createElement('div')
   node.id = 'root'
   shadow.append(style, node)
-  const mount = { host, scene, root, closed: false }
+  const mount = { host, scene, root, audio, closed: false }
   const ready = new Promise((resolve, reject) => {
     mount.ready = resolve
     mount.fail = reject

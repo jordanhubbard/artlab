@@ -1,6 +1,6 @@
 {
   "name": "lycoming-o-320",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Lycoming O-320",
   "entry": "main.ts",
   "description": "Explore the Lycoming O-320 series, its working mechanisms and its guided disassembly sequence",

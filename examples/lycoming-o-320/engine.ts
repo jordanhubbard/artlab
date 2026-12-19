@@ -5,16 +5,18 @@ export type Command =
   | { type: 'set_xray' | 'set_cutaway' | 'set_hide_unselected', enabled: boolean }
   | { type: 'set_stage', stage: number }
   | { type: 'select_part', partId: string, focus?: boolean }
-  | { type: 'set_running', running: boolean, rpm?: number, timeScale?: number }
+  | { type: 'set_sound', enabled: boolean }
+  | { type: 'set_running', running: boolean, mag?: 'OFF' | 'L' | 'R' | 'BOTH', rpm?: number, timeScale?: number }
   | { type: 'set_crank_angle', thetaDeg: number }
   | { type: 'set_panels', panels: { tree?: boolean, inspector?: boolean, dock?: boolean } }
   | { type: 'restore_all' }
 
+import type { CylinderAudio } from '../../src/stdlib/scene/CylinderAudio.ts'
 import type { Group } from 'three'
 
 export interface Viewer {
   dispatch(command: Command): void
-  getState(): { running: boolean, configuration: { model: string } }
+  getState(): { running: boolean, sound: boolean, configuration: { model: string } }
   getParts(): Array<{ id: string, name: string, stage: number }>
   getStats(): { triangles: number, glError: number }
 }
@@ -26,7 +28,7 @@ export interface Engine {
 }
 
 interface EngineModule {
-  createEngine(host: HTMLElement, mount: Group, assembly: Group): Engine
+  createEngine(host: HTMLElement, mount: Group, assembly: Group, audio: CylinderAudio): Engine
 }
 
 export async function loadEngine(signal: AbortSignal): Promise<EngineModule> {

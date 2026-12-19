@@ -1,5 +1,6 @@
 // Lycoming O-320 • The supplied model catalog covers the O-320 series.
 import { Scene, defineScene } from '../../src/stdlib/scene/Scene.ts'
+import { CylinderAudio } from '../../src/stdlib/scene/CylinderAudio.ts'
 import { loadEngine, type Command } from './engine.ts'
 
 // The original O-320-B2B opens fully assembled. Uncomment commands to compose
@@ -53,7 +54,8 @@ export class LycomingO320 extends Scene {
     mount.visible = false
     const assembly = new ctx.Three.Group()
     assembly.name = 'Engine and stand'
-    const engine = this.use(createEngine(host, mount, assembly))
+    const audio = scope.own(new CylinderAudio(165))
+    const engine = this.use(createEngine(host, mount, assembly, audio))
     const viewer = await engine.ready
     if (!viewer || scope.disposed) return
     mount.userData.viewer = viewer

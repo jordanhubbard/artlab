@@ -1,5 +1,6 @@
 // Superior Vantage IO-360 • Interactive schematic
 import { Scene, defineScene } from '../../src/stdlib/scene/Scene.ts'
+import { CylinderAudio } from '../../src/stdlib/scene/CylinderAudio.ts'
 import { loadEngine, type Command } from './engine.ts'
 
 // The Vantage IO-360 opens fully assembled. Uncomment commands to compose
@@ -53,7 +54,8 @@ export class SuperiorIO360 extends Scene {
     mount.visible = false
     const assembly = new ctx.Three.Group()
     assembly.name = 'Engine and stand'
-    const engine = this.use(createEngine(host, mount, assembly))
+    const audio = scope.own(new CylinderAudio(146))
+    const engine = this.use(createEngine(host, mount, assembly, audio))
     const viewer = await engine.ready
     if (!viewer || scope.disposed) return
     mount.userData.viewer = viewer
