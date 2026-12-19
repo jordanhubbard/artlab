@@ -61,7 +61,11 @@ for (const { name } of EXAMPLES) {
     test(`loads without crashing`, async ({ page }) => {
       // Both engine viewers draw a second WebGL scene with over a million
       // triangles. Software GL can block page evaluation during the first render.
-      if (isEngine) test.setTimeout(180_000)
+      if (isEngine) {
+        test.setTimeout(180_000)
+        // An example must run even when the raw module path is unavailable.
+        await page.route('**/assets/engine.mjs', route => route.fulfill({ status: 404 }))
+      }
       const { errors } = await loadExample(page, name, waitMs)
 
       // WebGL must be available regardless of example type

@@ -34,3 +34,19 @@ test('rejects malformed asset catalogs before fetching asset paths', async () =>
   await expect(library.assetsFor('examples/demo/main.ts')).rejects.toThrow('Invalid example asset catalog')
   expect(request).toHaveBeenCalledTimes(1)
 })
+
+test.each([
+  ['lycoming-io-320', 'lycoming-o-320'],
+  ['lycoming-io-360', 'superior-io-360'],
+])('recovers missing module bytes under the saved %s path and respects packaged edits', async (old, current) => {
+  const library = new SourceLibrary()
+  const entry = `examples/${old}/main.ts`
+  const path = `examples/${old}/assets/engine.mjs`
+  const restored = await library.missingModules(entry, new Map())
+  const fresh = await library.missingModules(`examples/${current}/main.ts`, new Map())
+  expect([...restored.keys()]).toEqual([path])
+  const source = new TextDecoder().decode(restored.get(path))
+  expect(source).toContain('createEngine')
+  expect(source).toBe(new TextDecoder().decode(fresh.get(`examples/${current}/assets/engine.mjs`)))
+  expect((await library.missingModules(entry, new Map([[path, new Uint8Array([1])]]))).size).toBe(0)
+})

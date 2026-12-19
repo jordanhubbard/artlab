@@ -5,6 +5,16 @@ const sources = import.meta.glob<string>([
   '!**/*.test.*', '!**/*.spec.*', '!**/__tests__/**',
 ], { query: '?raw', import: 'default' })
 
+// Load module assets as versioned, lazy chunks. The editor must never parse
+// these multi-megabyte bundles as editable TypeScript.
+const modules = import.meta.glob<string>('/examples/*/assets/*.mjs', { query: '?raw', import: 'default' })
+
+// Older gallery snapshots stored source paths but omitted the corresponding bytes.
+const renamedExamples = new Map([
+  ['lycoming-io-320', 'lycoming-o-320'],
+  ['lycoming-io-360', 'superior-io-360'],
+])
+
 /** Lazy, searchable source catalog; workspace edits always take precedence. */
 export class SourceLibrary {
   readonly loaders: Map<string, () => Promise<string>>
@@ -19,6 +29,19 @@ export class SourceLibrary {
     const read = this.loaders.get(path)
     if (!read) throw new Error(`Source not found: ${path}`)
     return read()
+  }
+
+  async missingModules(entry: string, existing: Map<string, Uint8Array<ArrayBuffer>>) {
+    const missing = new Map<string, Uint8Array<ArrayBuffer>>()
+    const name = entry.match(/^examples\/([^/]+)\//)?.[1]
+    if (!name) return missing
+    const prefix = `/examples/${renamedExamples.get(name) ?? name}/assets/`
+    for (const [path, load] of Object.entries(modules)) {
+      if (!path.startsWith(prefix)) continue
+      const target = `examples/${name}/assets/${path.slice(prefix.length)}`
+      if (!existing.has(target)) missing.set(target, new TextEncoder().encode(await load()))
+    }
+    return missing
   }
 
   async assetsFor(entry: string, existing: Map<string, Uint8Array<ArrayBuffer>> = new Map()): Promise<Map<string, Uint8Array<ArrayBuffer>>> {

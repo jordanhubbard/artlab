@@ -736,6 +736,7 @@ export class IDE {
     const assets = new Map(this.assetFiles)
     try {
       const manifest = parseManifest(files.get('artlab.json') ?? '')
+      for (const [path, bytes] of await this.library.missingModules(manifest.entry, assets)) assets.set(path, bytes)
       const build = await this.compiler.compile({ manifest, artFiles: files })
       for (const [path, source] of build.dependencies) if (!files.has(path)) files.set(path, source)
       build.dispose()
@@ -772,6 +773,12 @@ export class IDE {
 
     try {
       if (this.artFiles.has('artlab.json')) this.manifest = parseManifest(this.artFiles.get('artlab.json') ?? '')
+      const modules = await this.library.missingModules(this.manifest.entry, this.assetFiles)
+      if (buildId !== this._buildId || workspace !== this.artFiles) return
+      for (const [path, bytes] of modules) this.assetFiles.set(path, bytes)
+      if (modules.has('examples/lycoming-io-360/assets/engine.mjs')) {
+        toast('Restored the engine using Superior Vantage IO-360. Your saved source retains its original labels.', 8000)
+      }
       const { code, dependencies, dispose } = await this.compiler.compile({ manifest: this.manifest, artFiles: workspace, assetFiles: this.assetFiles })
       if (buildId !== this._buildId || workspace !== this.artFiles) { dispose(); return }
       const originalSize = workspace.size
@@ -779,7 +786,7 @@ export class IDE {
         if (!workspace.has(path)) workspace.set(path, source)
         this._sourceModel(path)
       }
-      const persisted = workspace.size === originalSize ? saved : this._saveProject()
+      const persisted = workspace.size === originalSize && !modules.size ? saved : this._saveProject()
       this._renderFileTree()
       await this.preview.runCode(code, this.assetFiles, dispose)
       if (buildId !== this._buildId) return
