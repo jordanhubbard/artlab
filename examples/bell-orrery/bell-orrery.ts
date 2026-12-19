@@ -99,6 +99,10 @@ function syncListener(camera: Three.Camera) {
 
 async function startAudio() {
   await engine.start()
+  if (!bells.length) {
+    await engine.stop()
+    return
+  }
   for (const bell of bells) {
     const synth = new Tone.FMSynth({
       harmonicity: 3.4,
@@ -129,6 +133,8 @@ async function startAudio() {
       disconnect() { panner.dispose() },
     }
   }
+  // The first orbital crossing can be several seconds away.
+  strike(bells[0])
   started = true
 }
 

@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
+import * as Tone from 'tone'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { setupAudio, updateAudio, teardownAudio } from './audio.ts'
 import type { SolarAudioContext } from './audio.ts'
+
+const closeContext = vi.hoisted(() => vi.fn())
 
 vi.mock('tone', () => {
   class Node {
     volume = { rampTo: vi.fn() }
     connect = vi.fn().mockReturnThis()
     toDestination = vi.fn().mockReturnThis()
-    generate = vi.fn().mockResolvedValue(undefined)
+    ready = Promise.resolve()
     triggerAttack = vi.fn()
     triggerRelease = vi.fn()
     releaseAll = vi.fn()
@@ -19,7 +22,7 @@ vi.mock('tone', () => {
     start: vi.fn().mockResolvedValue(undefined), now: () => 123,
     Reverb: Node, FeedbackDelay: Node, Volume: Node,
     PolySynth: Node, AMSynth: Node, Synth: Node, Analyser: Node,
-    Transport: { stop: vi.fn() }, context: { close: vi.fn() },
+    Transport: { stop: vi.fn() }, context: { close: closeContext },
   }
 })
 
@@ -46,5 +49,15 @@ describe('Solar System proximity pads', () => {
     expect(earthPad.releaseAll).toHaveBeenCalledWith(123)
     expect(earthPad.dispose).toHaveBeenCalledOnce()
     expect(ctx._audio).toBeNull()
+    expect(Tone.Transport.stop).not.toHaveBeenCalled()
+    expect(closeContext).not.toHaveBeenCalled()
+  })
+
+  it('does not start a drone if the scene exits while audio is resuming', async () => {
+    const ctx: SolarAudioContext = { camera: new PerspectiveCamera(), setBloom: vi.fn() }
+    const setup = setupAudio(ctx)
+    teardownAudio(ctx)
+    await setup
+    expect(ctx._audio).toBeFalsy()
   })
 })

@@ -16,6 +16,7 @@ import type * as Three from 'three'
 import type { ArtlabContext } from '../../src/runtime/contracts.ts'
 
 export type SolarAudioContext = Pick<ArtlabContext, 'camera' | 'setBloom'> & {
+  _audioStart?: symbol;
   _audio?: {
     pads: Record<string, Tone.PolySynth<Tone.AMSynth>>;
     padVolumes: Record<string, Tone.Volume>;
@@ -54,13 +55,24 @@ const PAD_SYNTH_OPTIONS = {
 }
 
 export async function setupAudio(ctx: SolarAudioContext) {
+  const start = ctx._audioStart = Symbol()
   try {
     // Must be called from a user gesture — Tone.start() unlocks the AudioContext
     await Tone.start()
+    if (ctx._audioStart !== start) return
 
     // ── Effects chain ────────────────────────────────────────────────────────
     const reverb = new Tone.Reverb({ decay: 7, wet: 0.6 })
-    await reverb.generate()   // Reverb needs an async IR generation step
+    try {
+      await reverb.ready
+    } catch (error) {
+      reverb.dispose()
+      throw error
+    }
+    if (ctx._audioStart !== start) {
+      reverb.dispose()
+      return
+    }
 
     const delay = new Tone.FeedbackDelay({
       delayTime: '8n',
@@ -201,6 +213,8 @@ export function updateAudio(ctx: SolarAudioContext, dt: number) {
 }
 
 export function teardownAudio(ctx: SolarAudioContext) {
+  // Invalidate a pending resume or reverb render before it can start a drone.
+  delete ctx._audioStart
   const a = ctx._audio
   if (!a) return
 
@@ -230,11 +244,6 @@ export function teardownAudio(ctx: SolarAudioContext) {
     try { a.delay.dispose()    } catch (_) {}
     try { a.master.dispose()   } catch (_) {}
     try { a.analyser.dispose() } catch (_) {}
-
-    // Stop transport and close the AudioContext
-    Tone.Transport.stop()
-    const context = Tone.context
-    if ('close' in context && typeof context.close === 'function') void context.close()
   } catch (e) {
     console.warn('Audio teardown error:', e)
   } finally {

@@ -76,8 +76,8 @@ function _buildSequencers() {
   _seq = sequencer({
     notes:       MELODY,
     subdivision: '8n',
-    onStep: (note, i) => {
-      _arpSynth.triggerAttackRelease(note, '16n')
+    onStep: (note, i, time) => {
+      _arpSynth.triggerAttackRelease(note, '16n', time)
       _melodyIdx = i
     },
   })
@@ -88,7 +88,7 @@ function _buildSequencers() {
     _chordSynth.releaseAll(time)
     _chordSynth.triggerAttack(notes, time)
     _chordIdx = idx % PROG.length
-    _beatT = Tone.now()
+    _beatT = time
     _noise.triggerAttackRelease('4n', time)
   }, [0, 1, 2, 3], '1m')
 
@@ -171,15 +171,20 @@ function _build3D(ctx: ArtlabContext) {
 // so Space can start the music as well as pause it.
 async function _startAudio() {
   if (_isStarted) return true
-  _startBtn.style.display = 'none'
+  const button = _startBtn
+  if (button.disabled) return false
+  button.disabled = true
+  button.style.display = 'none'
   try {
     await Tone.start()
+    if (button !== _startBtn || !button.parentElement) return false
     _buildSynths()
     _buildSequencers()
     _isStarted = true
     return true
   } catch (err) {
-    _startBtn.style.display = ''
+    button.disabled = false
+    button.style.display = ''
     console.error('[music-synth] failed to start audio:', err)
     return false
   }
@@ -212,7 +217,7 @@ export function setup(ctx: ArtlabContext) {
   _startBtn.textContent = 'Start Music'
   _container.appendChild(_startBtn)
 
-  _startBtn.addEventListener('click', _startAudio, { once: true })
+  _startBtn.addEventListener('click', _startAudio)
 
   _onKey = e => {
     if (e.key !== ' ' && e.key !== 'Spacebar') return

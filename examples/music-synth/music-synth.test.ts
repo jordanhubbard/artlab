@@ -153,6 +153,18 @@ describe('music-synth', () => {
     expect(Tone.Transport.start).toHaveBeenCalled()
   })
 
+  it('allows another click after audio startup fails', async () => {
+    const Tone = await import('tone')
+    vi.mocked(Tone.start).mockRejectedValueOnce(new Error('audio unavailable'))
+    ctx = initialize(mod.setup, base)
+    const button = required(containerOf(ctx).querySelector('button'))
+    button.click()
+    await vi.waitFor(() => expect(button.disabled).toBe(false))
+    button.click()
+    await vi.waitFor(() => expect(Tone.Transport.start).toHaveBeenCalled())
+    expect(Tone.start).toHaveBeenCalledTimes(2)
+  })
+
   it('setHelp names the click that actually starts audio', () => {
     ctx = initialize(mod.setup, base)
     expect(ctx.setHelp).toHaveBeenCalledTimes(1)

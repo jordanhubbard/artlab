@@ -27,7 +27,7 @@ export interface SpatialOptions {
 }
 export interface SequencerOptions {
   notes?: string[]; subdivision?: Subdivision; bpm?: number
-  onStep?(note: string, index: number): void
+  onStep?(note: string, index: number, time: number): void
 }
 
 // ---------------------------------------------------------------------------
@@ -87,12 +87,7 @@ export async function start() {
 // Teardown
 // ---------------------------------------------------------------------------
 
-/**
- * Fully stop and release all audio resources for the current scene.
- * Dispose FFT nodes, stop Transport, close the AudioContext, and reset
- * Tone.js to a fresh context so the next example can call start() cleanly.
- * Call this before loading a new example / package.
- */
+/** Stop scene playback and release inputs without closing Tone's shared context. */
 export async function stop() {
   // 1. Close the microphone so the OS indicator turns off and the next
   //    example (which may not want audio) doesn't inherit an open stream.
@@ -101,14 +96,12 @@ export async function stop() {
     _mic = null
   }
 
-  // 2. Dispose FFT / Meter nodes before the context closes.
   fft.dispose()
-
-  // 3. Tear down AudioEngine (stops Transport, disposes chain, closes context,
-  //    installs a fresh Tone.Context).
+  if (engine.started) {
+    Tone.Transport.stop()
+    Tone.Transport.cancel()
+  }
   await engine.stop()
-
-  // 4. Drop the asset-loader reference — its AudioContext is now closed.
   _assetLoader = null
 }
 
@@ -512,7 +505,7 @@ export function chorus(opts: { frequency?: number; delayTime?: number; depth?: n
  * @param {string[]} opts.notes       Initial note array
  * @param {string}   [opts.subdivision='8n']  Tone.js time string
  * @param {number}   [opts.bpm=90]    Tempo
- * @param {function} opts.onStep      Callback(note, index) called on each step
+ * @param {function} opts.onStep      Callback(note, index, time) with the scheduled audio time
  * @returns {{ start(), stop(), setNotes(notes), setTempo(bpm), dispose() }}
  */
 export function sequencer(opts: SequencerOptions = {}) {
@@ -524,7 +517,7 @@ export function sequencer(opts: SequencerOptions = {}) {
   Tone.Transport.bpm.value = bpm
 
   const seq = new Tone.Sequence((time, note) => {
-    if (typeof onStep === 'function') onStep(note, _index)
+    if (typeof onStep === 'function') onStep(note, _index, time)
     _index = (_index + 1) % _notes.length
   }, _notes, subdivision)
 
