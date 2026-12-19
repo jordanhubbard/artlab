@@ -146,6 +146,7 @@ export function teardown(ctx)    { /* remove listeners, dispose resources */ }
 | | |
 |---|---|
 | [Runtime API](docs/stdlib.html) | stdlib module reference (math, geometry, lights, audio, video, physics, ui) |
+| [Browser physics and fluids](docs/browser-physics.md) | Open-source solver comparison, sample integration and engine heat model |
 | [Tutorial](docs/tutorial.html) | build a scene step by step |
 | [Contributing](CONTRIBUTING.md) | project structure, writing examples, code style, PR checklist |
 
