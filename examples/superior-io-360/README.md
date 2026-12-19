@@ -2,6 +2,8 @@
 
 Open the project in Artlab. Select a part on the engine or in the tree to see its manual reference. Use Reference to browse the groups in PDF order or Injection to isolate the fuel system. Drag to orbit, scroll to zoom and press Space to run or pause.
 
+Check **Transparency** in the parts tree and click a component in the model or tree to fade it. Click again to restore it. Uncheck the box to select through faded surfaces, or use **Clear** to restore all faded parts. X-Ray still applies independently.
+
 ## Parts source
 
 The [Superior Air Parts Vantage O-360 and IO-360 Overhaul Manual, SVOHM01 Revision C](https://www.superiorairparts.com/downloads/vantageengine/SVOHM01.pdf) is the reference for this schematic. The model uses the injected, parallel-valve, 180 hp option on PDF page 23. The fixed-pitch display, No. 1 Dynafocal mount and retained wide-deck geometry illustrate one configuration.

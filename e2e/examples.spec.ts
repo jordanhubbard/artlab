@@ -82,7 +82,16 @@ for (const { name } of EXAMPLES) {
         // Click the rendered engine itself. Tree selection bypasses mesh picking.
         const bounds = await canvas.boundingBox()
         if (!bounds) throw new Error('Missing engine canvas')
-        await page.mouse.click(bounds.x + bounds.width * 0.61, bounds.y + bounds.height * 0.46)
+        const clickPart = () => page.mouse.click(bounds.x + bounds.width * 0.61, bounds.y + bounds.height * 0.46)
+        const mode = viewer.getByRole('checkbox', { name: 'Transparency' })
+        const clear = viewer.getByRole('button', { name: 'Clear (1)', exact: true })
+        await mode.check()
+        await clickPart()
+        await expect(clear).toBeVisible()
+        await clickPart()
+        await expect(clear).toHaveCount(0)
+        await mode.uncheck()
+        await clickPart()
         const inspector = viewer.getByLabel('Part inspector', { exact: true })
         await expect(inspector.locator('h2')).toBeVisible({ timeout: 30_000 })
         if (name === 'superior-io-360') {
