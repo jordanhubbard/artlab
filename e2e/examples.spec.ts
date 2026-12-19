@@ -94,6 +94,14 @@ for (const { name } of EXAMPLES) {
         await clickPart()
         const inspector = viewer.getByLabel('Part inspector', { exact: true })
         await expect(inspector.locator('h2')).toBeVisible({ timeout: 30_000 })
+        const visible = inspector.getByRole('button', { name: 'Visible', exact: true })
+        await expect(visible).toHaveAttribute('aria-pressed', 'true')
+        await visible.click()
+        await expect(visible).toHaveAttribute('aria-pressed', 'false')
+        await expect(clear).toBeVisible()
+        await visible.click()
+        await expect(visible).toHaveAttribute('aria-pressed', 'true')
+        await expect(clear).toHaveCount(0)
         if (name === 'superior-io-360') {
           await expect(inspector.locator('a').first()).toHaveAttribute('href', /SVOHM01\.pdf#page=\d+$/)
         }
