@@ -79,6 +79,14 @@ for (const { name } of EXAMPLES) {
         await expect(canvas).toBeVisible({ timeout: 120_000 })
         await expect(viewer.locator('[aria-label="Parts tree"]')).toBeVisible({ timeout: 30_000 })
 
+        const search = viewer.getByRole('textbox', { name: 'Search parts' })
+        await search.fill('piston')
+        await viewer.getByRole('button', { name: 'Hide parts tree' }).click()
+        await expect(search).toBeHidden()
+        await viewer.getByRole('button', { name: 'Show parts tree' }).click()
+        await expect(search).toHaveValue('piston')
+        await search.fill('')
+
         // Click the rendered engine itself. Tree selection bypasses mesh picking.
         const bounds = await canvas.boundingBox()
         if (!bounds) throw new Error('Missing engine canvas')

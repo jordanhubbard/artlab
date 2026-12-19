@@ -2,6 +2,8 @@
 
 Open the project in Artlab. Select a part on the engine or in the tree to see its manual reference. Use Reference to browse the groups in PDF order or Injection to isolate the fuel system. Drag to orbit, scroll to zoom and press Space to run or pause.
 
+Click the triangle beside the tree title to hide the panel. Click **▶ Tree** to reopen it with your search and expanded stages intact.
+
 Use **Visible** beside **Isolate** in the inspector to toggle the selected part’s opacity. Check **Transparency** in the parts tree and click a component in the model or tree to fade it. Click again to restore it. Uncheck the box to select through faded surfaces, or use **Clear** to restore all faded parts. X-Ray still applies independently.
 
 ## Parts source
