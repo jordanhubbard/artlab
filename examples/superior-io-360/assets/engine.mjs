@@ -27035,7 +27035,7 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
   dataPlateMesh = null;
   lastEmit = 0;
   panelHandler;
-  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, heat: false, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
   constructor(e23) {
     this.container = e23, this.renderer = new Yu({ antialias: true, alpha: true, powerPreference: `high-performance`, preserveDrawingBuffer: true }), this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)), this.renderer.outputColorSpace = Ze, this.renderer.toneMapping = 4, this.renderer.toneMappingExposure = 1.02, this.renderer.shadowMap.enabled = true, this.renderer.shadowMap.type = 1, this.renderer.setClearColor(0, 0), this.renderer.info.autoReset = false, e23.appendChild(this.renderer.domElement), this.renderer.domElement.setAttribute(`aria-label`, `Interactive 3D Superior Vantage IO-360 engine`), this.camera = new ss(30, 1, 1, 1200), this.controls = new ad(this.camera, this.renderer.domElement), this.controls.enableDamping = true, this.controls.dampingFactor = 0.08, this.controls.minDistance = 12, this.controls.maxDistance = 260, this.controls.addEventListener(`change`, () => this.dirty = true), this.snap = this.makeSnapshot(false);
   }
@@ -27387,6 +27387,11 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
       case `set_configuration`:
         this.setConfiguration(e23.patch);
         break;
+      case "set_heat":
+        this.state.heat = e23.enabled;
+        this.dirty = true;
+        this.emit();
+        break;
       case "set_sound":
         this.setSound(e23.enabled);
         break;
@@ -27510,6 +27515,10 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
       i3.group.visible = i3.progress < 0.999 && !l2 && !u2 && (!this.state.fuelOnly || isFuelGroup(i3.spec.id));
       const faded = this.state.transparentParts.includes(i3.spec.id) || (this.state.xray && i3.spec.outerShell);
       let f2 = faded ? 0.16 * d2 : d2, p2 = this.state.selected === i3.spec.id, m2 = this.state.hovered === i3.spec.id, h2 = m2 && this.state.mode === `guided` && this.blockersOf(i3.spec.id).length > 0, g2 = i3.pulse > 0 ? 0.5 + 0.5 * Math.sin(i3.pulse * 14) : 0, _2 = g2 > 0 ? new B(16096779).multiplyScalar(0.75 * g2) : h2 ? new B(16096779).multiplyScalar(0.32) : m2 ? new B(3718648).multiplyScalar(0.36) : p2 ? new B(3718648).multiplyScalar(0.22) : null;
+      if (!_2 && this.state.heat) {
+        const warmth = Math.min(1, (this.thermal.temperature(i3.spec.id) - 20) / 160);
+        if (warmth > 0) _2 = new B().setRGB(1.6 * warmth, 0.65 * warmth ** 2, 0.025 * warmth);
+      }
       for (let e24 of i3.mats) {
         let t3 = e24.userData.baseTransparent || f2 < 0.999;
         e24.transparent !== t3 && (e24.transparent = t3, e24.needsUpdate = true), e24.opacity = e24.userData.baseOpacity * f2, e24.depthWrite = f2 < 0.999 ? false : e24.userData.baseDepthWrite, _2 ? e24.emissive.copy(_2) : (e24.emissive.r || e24.emissive.g || e24.emissive.b) && e24.emissive.setRGB(0, 0, 0);
@@ -27571,14 +27580,21 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
       let e24 = qm(this.camAnim.t);
       this.camera.position.lerpVectors(this.camAnim.from, this.camAnim.to, e24), this.controls.target.lerpVectors(this.camAnim.fromT, this.camAnim.toT, e24), this.camAnim.t >= 1 && (this.camAnim = null), n2 = true;
     }
-    if (this.controls.update() && (n2 = true), this.updateParts(t2) && (n2 = true), this.state.running) {
+    const theta = this.state.theta;
+    let firingDegrees = 0;
+    if (this.controls.update()) n2 = true;
+    if (this.state.running) {
       let e24 = this.state.mag === `L` || this.state.mag === `R` ? 125 : this.state.mag === `OFF` ? this.state.rpm * 0.65 : 0, r3 = Math.max(15, this.state.rpm - e24), i2 = this.state.rpm <= 900 ? 1 + 0.07 * Math.sin(this.state.theta * Math.PI / 360) : 1;
       const advance = r3 * 6 * t2 * this.state.timeScale * i2;
+      if (this.state.mag !== "OFF") firingDegrees = advance;
       if (this.state.sound && this.state.mag !== "OFF") {
         this.audio?.advance(this.state.theta, advance, t2, nf, this.cylinderInstalled);
       }
-      this.state.theta = (this.state.theta + advance) % 720, this.updateKinematics(), n2 = true, performance.now() - this.lastEmit > 120 && this.emit();
+      this.state.theta = (this.state.theta + advance) % 720, this.updateKinematics(), n2 = true;
     }
+    const changed = this.thermal?.advance(t2 * this.state.timeScale, theta, firingDegrees, nf, id => this.isRemoved(id));
+    if (this.updateParts(t2) || (changed && this.state.heat)) n2 = true;
+    if ((this.state.running || (changed && this.state.heat)) && performance.now() - this.lastEmit > 120) this.emit();
     let r2 = performance.now();
     n2 && (this.lastActive = r2), n2 || this.dirty ? (this.draw(!n2), this.lastFrameMs = performance.now() - r2, this.frameCount++, this.dirty = false, this.needsRefine = n2) : this.needsRefine && r2 - this.lastActive > 220 && (this.draw(true), this.needsRefine = false, this.frameCount++);
   };
@@ -27784,7 +27800,14 @@ function jg({ viewer: e23, snap: t2, open: n2, onToggle: r2 }) {
     className: t2.sound ? "chip-btn on" : "chip-btn", "aria-pressed": t2.sound,
     title: t2.sound ? "Mute cylinder firing" : "Enable cylinder firing sounds",
     onClick: () => e23.setSound(!t2.sound), children: "Sound"
-  }), (0, $.jsx)(`span`, { className: `muted fo-note`, "data-magneto-legend": true, children: `1-3-2-4 · Illustrative ignition timing` })] })] })] }) : (0, $.jsxs)(`div`, { className: `dock-mini`, children: [`Teardown `, Math.round(t2.scrub * 100), `% \xB7 `, i2, `/`, Hd.length, ` removed \xB7 Explode `, Math.round(t2.explode * 100), `% \xB7 `, t2.running ? `Running ${t2.rpm} RPM` : `Stopped`] })] });
+  }), (0, $.jsx)("button", {
+    className: t2.heat ? "chip-btn on" : "chip-btn", "aria-pressed": t2.heat,
+    title: "Illustrative heat map · hotter parts glow brighter · accelerated cooling",
+    onClick: () => e23.dispatch({ type: "set_heat", enabled: !t2.heat }), children: "Heat"
+  }), t2.heat ? (0, $.jsx)("span", {
+    className: "fo-note", "data-heat": true, style: { color: "#ffb45e" },
+    children: `Peak cyl ${Math.round(Math.max(...nf.map(c => e23.thermal.temperature("cyl_assy_" + c.n))))}°C · Sump ${Math.round(e23.thermal.temperature("oil_sump_casting"))}°C`
+  }) : (0, $.jsx)(`span`, { className: `muted fo-note`, "data-magneto-legend": true, children: `1-3-2-4 · Illustrative ignition timing` })] })] })] }) : (0, $.jsxs)(`div`, { className: `dock-mini`, children: [`Teardown `, Math.round(t2.scrub * 100), `% \xB7 `, i2, `/`, Hd.length, ` removed \xB7 Explode `, Math.round(t2.explode * 100), `% \xB7 `, t2.running ? `Running ${t2.rpm} RPM` : `Stopped`] })] });
 }
 function Mg(e23) {
   return e23.replace(/\s*\(.*?\)\s*/g, ` `).replace(/Marvel-Schebler |PA-18 |OEM /, ``).trim().slice(0, 32);
@@ -27881,13 +27904,14 @@ function Vg({ viewer: e23, snap: t2 }) {
     return (0, $.jsxs)(`button`, { style: { left: n3, top: r3 }, onClick: () => e23.select(t3, true), children: [(0, $.jsx)(`b`, { children: s2 }), (0, $.jsx)(`span`, { children: o2 })] }, t3);
   }) });
 }
-var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, heat: false, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
 function Wg({ mount }) {
   let e23 = (0, l.useRef)(null), [t2, n2] = (0, l.useState)(null), [r2, i2] = (0, l.useState)(null), [a2, o2] = (0, l.useState)(true), [s2, c2] = (0, l.useState)(true), [u2, d2] = (0, l.useState)(true), [f2, p2] = (0, l.useState)(false), [m2, h2] = (0, l.useState)(false), [g2, _2] = (0, l.useState)(`models`), [v2, y2] = (0, l.useState)(false), [b2, x2] = (0, l.useState)({ x: 0, y: 0 });
   (0, l.useEffect)(() => {
     if (!e23.current) return;
     const engine = mount.engine = new Ym(e23.current)
     engine.audio = mount.audio
+    engine.thermal = mount.thermal
     engine.root = mount.root
     mount.scene.add(engine.scene)
     engine.init().then(() => { if (!mount.closed) n2(engine) }, mount.fail)
@@ -27936,14 +27960,14 @@ const styles = ":host{--sans:ui-sans-serif, system-ui, -apple-system, \"Segoe UI
 
 // The application owns one renderer per mount. Artlab owns the frame clock
 // and the scene graph. The original renderer handles its custom GTAO pass.
-export function createEngine(host, scene, root, audio) {
+export function createEngine(host, scene, root, audio, thermal) {
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
   style.textContent = styles
   const node = document.createElement('div')
   node.id = 'root'
   shadow.append(style, node)
-  const mount = { host, scene, root, audio, closed: false }
+  const mount = { host, scene, root, audio, thermal, closed: false }
   const ready = new Promise((resolve, reject) => {
     mount.ready = resolve
     mount.fail = reject
