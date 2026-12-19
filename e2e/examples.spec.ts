@@ -121,6 +121,8 @@ for (const { name } of EXAMPLES) {
         await visible.click()
         await expect(visible).toHaveAttribute('aria-pressed', 'true')
         await expect(clear).toHaveCount(0)
+        // Render only the selected assembly while the whole thermal network runs.
+        await inspector.getByRole('button', { name: 'Isolate', exact: true }).click()
         const heat = viewer.getByRole('button', { name: 'Heat', exact: true })
         await heat.click()
         const temperatures = viewer.locator('[data-heat]')
@@ -128,8 +130,11 @@ for (const { name } of EXAMPLES) {
         await viewer.locator('[data-rpm-preset]').filter({ hasText: '2400' }).click()
         await expect(temperatures).not.toContainText('cyl 20°C', { timeout: 30_000 })
         await expect(temperatures).not.toContainText('Sump 20°C', { timeout: 180_000 })
-        await viewer.locator('footer .run-btn').click()
-        await heat.click()
+        // Avoid waiting for consecutive stable frames during software animation.
+        const run = viewer.locator('footer .run-btn')
+        await run.dispatchEvent('click')
+        await expect(run).not.toHaveClass(/\bon\b/, { timeout: 30_000 })
+        await heat.dispatchEvent('click')
         await expect(temperatures).toHaveCount(0)
         if (name === 'superior-io-360') {
           await expect(inspector.locator('a').first()).toHaveAttribute('href', /SVOHM01\.pdf#page=\d+$/)
