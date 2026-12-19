@@ -62,7 +62,10 @@ for (const { name } of EXAMPLES) {
       // Both engine viewers draw a second WebGL scene with over a million
       // triangles. Software GL can block page evaluation during the first render.
       if (isEngine) {
-        test.setTimeout(180_000)
+        // Software rendering can take several seconds per frame on CI.
+        // The engine caps simulated time per frame, so reserve a separate
+        // warm-up window for heat to reach the sump after the UI checks.
+        test.setTimeout(420_000)
         // An example must run even when the raw module path is unavailable.
         await page.route('**/assets/engine.mjs', route => route.fulfill({ status: 404 }))
       }
@@ -124,7 +127,7 @@ for (const { name } of EXAMPLES) {
         await expect(temperatures).toHaveText('Peak cyl 20°C · Sump 20°C')
         await viewer.locator('[data-rpm-preset]').filter({ hasText: '2400' }).click()
         await expect(temperatures).not.toContainText('cyl 20°C', { timeout: 30_000 })
-        await expect(temperatures).not.toContainText('Sump 20°C', { timeout: 60_000 })
+        await expect(temperatures).not.toContainText('Sump 20°C', { timeout: 180_000 })
         await viewer.locator('footer .run-btn').click()
         await heat.click()
         await expect(temperatures).toHaveCount(0)
