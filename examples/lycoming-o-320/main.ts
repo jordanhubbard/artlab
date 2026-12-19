@@ -12,7 +12,7 @@ const start: Command[] = [
   // { type: 'set_xray', enabled: true },
   // { type: 'set_cutaway', enabled: true },
   // { type: 'set_stage', stage: 3 },
-  // { type: 'set_running', running: true, rpm: 800, timeScale: 0.05 },
+  // { type: 'set_running', running: true, rpm: 800, timeScale: 1 },
 ]
 
 export class LycomingO320 extends Scene {

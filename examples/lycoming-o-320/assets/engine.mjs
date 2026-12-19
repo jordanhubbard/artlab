@@ -24772,7 +24772,7 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
   dataPlateMesh = null;
   lastEmit = 0;
   panelHandler;
-  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 0.05, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
   constructor(e23) {
     this.container = e23, this.renderer = new Yu({ antialias: true, alpha: true, powerPreference: `high-performance`, preserveDrawingBuffer: true }), this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)), this.renderer.outputColorSpace = Ze, this.renderer.toneMapping = 4, this.renderer.toneMappingExposure = 1.02, this.renderer.shadowMap.enabled = true, this.renderer.shadowMap.type = 1, this.renderer.setClearColor(0, 0), this.renderer.info.autoReset = false, e23.appendChild(this.renderer.domElement), this.renderer.domElement.setAttribute(`aria-label`, `Interactive 3D Lycoming O-320 Series engine`), this.camera = new ss(30, 1, 1, 1200), this.controls = new ad(this.camera, this.renderer.domElement), this.controls.enableDamping = true, this.controls.dampingFactor = 0.08, this.controls.minDistance = 12, this.controls.maxDistance = 260, this.controls.addEventListener(`change`, () => this.dirty = true), this.snap = this.makeSnapshot(false);
   }
@@ -25576,7 +25576,7 @@ function Vg({ viewer: e23, snap: t2 }) {
     return (0, $.jsxs)(`button`, { style: { left: n3, top: r3 }, onClick: () => e23.select(t3, true), children: [(0, $.jsx)(`b`, { children: s2 }), (0, $.jsx)(`span`, { children: o2 })] }, t3);
   }) });
 }
-var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 0.05, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
 function Wg({ mount }) {
   let e23 = (0, l.useRef)(null), [t2, n2] = (0, l.useState)(null), [r2, i2] = (0, l.useState)(null), [a2, o2] = (0, l.useState)(true), [s2, c2] = (0, l.useState)(true), [u2, d2] = (0, l.useState)(true), [f2, p2] = (0, l.useState)(false), [m2, h2] = (0, l.useState)(false), [g2, _2] = (0, l.useState)(`models`), [v2, y2] = (0, l.useState)(false), [b2, x2] = (0, l.useState)({ x: 0, y: 0 });
   (0, l.useEffect)(() => {

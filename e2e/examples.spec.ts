@@ -79,6 +79,14 @@ for (const { name } of EXAMPLES) {
         await expect(canvas).toBeVisible({ timeout: 120_000 })
         await expect(viewer.locator('[aria-label="Parts tree"]')).toBeVisible({ timeout: 30_000 })
 
+        const speed = viewer.getByRole('slider', { name: 'Time scale' })
+        const readout = viewer.locator('[data-slowmo-readout]')
+        await expect(readout).toHaveText('1.00×')
+        await speed.fill('5')
+        await expect(readout).toHaveText('0.05×')
+        await speed.fill('100')
+        await expect(readout).toHaveText('1.00×')
+
         const search = viewer.getByRole('textbox', { name: 'Search parts' })
         await search.fill('piston')
         await viewer.getByRole('button', { name: 'Hide parts tree' }).click()

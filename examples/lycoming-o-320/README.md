@@ -2,7 +2,7 @@
 
 Open this ZIP or project folder in Artlab. Use the preview fullscreen button for the original desktop layout. The source application's 60 O-320 configurations, part identifiers and reference tables retain their original designations.
 
-Start the engine with Space or an RPM preset. **Sound** beside the firing order toggles synthesized cylinder pops. The 1–3–2–4 sequence follows crank motion, including slow motion and magneto speed changes. At 2,400 RPM the rate is 80 pops per second at 1× or four at the default 0.05×. Magnetos OFF silences combustion. The sound illustrates firing events without simulating the exhaust system.
+Start the engine with Space or an RPM preset. **Sound** beside the firing order toggles synthesized cylinder pops. The 1–3–2–4 sequence follows crank motion, including slow motion and magneto speed changes. At 2,400 RPM the rate is 80 pops per second at the default 1× or four at 0.05×. Magnetos OFF silences combustion. The sound illustrates firing events without simulating the exhaust system.
 
 Click the triangle beside the tree title to hide the panel. Click **▶ Tree** to reopen it with your search and expanded stages intact.
 
