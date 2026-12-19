@@ -13,6 +13,7 @@ const start: Command[] = [
   // { type: 'set_xray', enabled: true },
   // { type: 'set_cutaway', enabled: true },
   // { type: 'set_stage', stage: 3 },
+  // { type: 'set_load', percent: 100 },
   // { type: 'set_heat', enabled: true },
   // { type: 'set_running', running: true, rpm: 800, timeScale: 1 },
 ]
@@ -57,7 +58,7 @@ export class SuperiorIO360 extends Scene {
     const assembly = new ctx.Three.Group()
     assembly.name = 'Engine and stand'
     const audio = scope.own(new CylinderAudio(146))
-    const engine = this.use(createEngine(host, mount, assembly, audio, new EngineHeat()))
+    const engine = this.use(createEngine(host, mount, assembly, audio, new EngineHeat(360)))
     const viewer = await engine.ready
     if (!viewer || scope.disposed) return
     mount.userData.viewer = viewer

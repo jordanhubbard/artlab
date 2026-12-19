@@ -4,7 +4,9 @@ Open this ZIP or project folder in Artlab. Use the preview fullscreen button for
 
 Start the engine with Space or an RPM preset. **Sound** beside the firing order toggles synthesized cylinder pops. The 1–3–2–4 sequence follows crank motion, including slow motion and magneto speed changes. At 2,400 RPM the rate is 80 pops per second at the default 1× or four at 0.05×. Magnetos OFF silences combustion. The sound illustrates firing events without simulating the exhaust system.
 
-Toggle **Heat** beside Sound and run the engine. The readout shows the hottest cylinder and the sump in °C. Amber to yellow highlights show rising temperature. Hover and selection take priority. Each ignition heats its cylinder and exhaust bank, then heat spreads through connected pistons, case halves, sump and muffler. Removed parts cool separately. Switch magnetos OFF or stop the engine to watch heat soak and cooling. Artlab pause freezes both. Hiding Heat keeps the model running. Temperatures and warm-up rates are accelerated illustrations, unsuitable for operating or maintenance decisions.
+Toggle **Heat**, choose 2,700 RPM and set **Load** to 100% for the full-power illustration. Load changes combustion heat at fixed shaft speed. Zero load retains idle combustion. The Heat strip shows each cylinder’s head, exhaust gas and pipe wall temperatures at the port in °C. Outlet is the collector metal temperature. The overlay shows metal temperatures from ambient through red, orange and yellow to white at 750°C. Hover and selection take priority. Use the underside view to follow the color down the pipes.
+
+Switch magnetos OFF to see airflow cool the engine as the shaft turns. Stop the engine to see heat soak into the case and sump. Artlab pause freezes time. Hiding Heat leaves the model running. Temperatures and timing are accelerated illustrations, unsuitable for operating or maintenance decisions.
 
 Click the triangle beside the tree title to hide the panel. Click **▶ Tree** to reopen it with your search and expanded stages intact.
 

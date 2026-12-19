@@ -5,6 +5,7 @@ export type Command =
   | { type: 'set_stage', stage: number }
   | { type: 'select_part', partId: string, focus?: boolean }
   | { type: 'set_sound' | 'set_heat', enabled: boolean }
+  | { type: 'set_load', percent: number }
   | { type: 'set_running', running: boolean, mag?: 'OFF' | 'L' | 'R' | 'BOTH', rpm?: number, timeScale?: number }
   | { type: 'set_crank_angle', thetaDeg: number }
   | { type: 'set_panels', panels: { tree?: boolean, inspector?: boolean, dock?: boolean } }
@@ -16,7 +17,7 @@ import type { Group } from 'three'
 
 export interface Viewer {
   dispatch(command: Command): void
-  getState(): { running: boolean, sound: boolean, heat: boolean, configuration: { model: string } }
+  getState(): { running: boolean, sound: boolean, heat: boolean, load: number, configuration: { model: string } }
   getParts(): Array<{ id: string, name: string, stage: number }>
   getStats(): { triangles: number, glError: number }
 }

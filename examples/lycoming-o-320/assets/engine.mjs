@@ -24570,29 +24570,39 @@ function ym(e23) {
   let S2 = new gi(_p(b2, 0.24, { closed: true, segs: 64, radial: 10, pitch: 2 }), tp(`belt`));
   S2.userData.matId = `belt`, S2.castShadow = S2.receiveShadow = true, e23.kin.belt = S2, e23.part(`front_alternator_belt`).add(S2);
 }
+// Keep each tube's longitudinal UVs and material independent of its fittings.
+function heatTube(group, geometry, channel, start = 0, end = 8) {
+  const tube = Ep("exhaust", geometry);
+  tube.userData.heatPath = { channel, start, end };
+  group.add(tube);
+}
 function bm(e23) {
   for (let t3 of [`rh`, `lh`]) {
     let n3 = t3 === `lh` ? 1 : -1, r3 = new Q();
     for (let e24 of nf.filter((e25) => e25.side === n3)) {
       let t4 = wf(e24, W.exhaustPort), i3 = Dp(_p([G(t4.x, t4.y - 0.1, t4.z), G(t4.x, t4.y - 2.6, t4.z), G(n3 * 9.8, -8.5, t4.z - 0.6), G(n3 * 6.8, -11.4, t4.z - 1.4)], 0.86, { radial: 20, segs: 28 }), (e25) => (t4.y - e25.y) / 11);
-      r3.add(`exhaust`, i3), r3.add(`gasket`, K(Y(1.75, 0.09, 2.55, 0.1, 1), [t4.x, t4.y - 0.22, t4.z])), r3.add(`darkSteel`, K(Y(1.7, 0.28, 2.5, 0.1, 2), [t4.x, t4.y - 0.42, t4.z]));
+      heatTube(e23.part(`exhaust_risers_${t3}`), i3, e24.n);
+      r3.add(`gasket`, K(Y(1.75, 0.09, 2.55, 0.1, 1), [t4.x, t4.y - 0.22, t4.z])), r3.add(`darkSteel`, K(Y(1.7, 0.28, 2.5, 0.1, 2), [t4.x, t4.y - 0.42, t4.z]));
       for (let e25 of [-0.9, 0.9]) r3.add(`gold`, K(Z(0.46, 0.24), [t4.x, t4.y - 0.66, t4.z + e25]));
     }
     e23.part(`exhaust_risers_${t3}`).add(r3.build(`exhaustRisers_${t3}`));
   }
   let t2 = e23.part(`exhaust_crossover_muffler`), n2 = new Q(), r2 = Dp(_p([G(-6.8, -11.4, 11.7), G(-3.8, -12.8, 12.6), G(2.4, -12.8, 12), G(6.6, -12.2, 9.2), G(5.8, -12.4, 4)], 0.86, { radial: 20, segs: 36 }), (e24) => (e24.x + 8) / 18), i2 = Dp(_p([G(-6.8, -11.4, 5.5), G(-5.6, -12.4, 2.6), G(-1.2, -13, 1.8), G(4.2, -12.8, 2.4), G(5.8, -12.4, 4)], 0.86, { radial: 20, segs: 32 }), (e24) => (e24.x + 8) / 18), a2 = Dp(_p([G(6.8, -11.4, 10.2), G(6.6, -12.2, 8), G(6.8, -11.4, 4), G(5.8, -12.4, 2.6)], 0.88, { radial: 20, segs: 28 }), () => 0.55);
-  n2.add(`exhaust`, r2), n2.add(`exhaust`, i2), n2.add(`exhaust`, a2), n2.add(`sheet`, K(J(X(2.25, 2.25, 7.6, 36)), [5.6, -12.5, 0.2]));
+  n2.add(`sheet`, K(J(X(2.25, 2.25, 7.6, 36)), [5.6, -12.5, 0.2]));
   for (let e24 of [-3.6, 3.6]) n2.add(`nickel`, K(J(X(2.32, 2.32, 0.35, 36)), [5.6, -12.5, 0.2 + e24]));
   let o2 = Dp(_p([G(5.6, -12.5, -3.5), G(5.4, -13.8, -7.2), G(4.6, -16.8, -9.8)], 0.92, { radial: 20, segs: 20 }), () => 0.82);
-  n2.add(`exhaust`, o2), n2.add(`sheet`, K(X(0.95, 0.95, 1.4, 22), [3.8, -12.3, 2.6], [0, 0, Math.PI / 2])), n2.add(`sheet`, K(J(X(0.95, 0.95, 1.4, 22)), [5.6, -10.8, -3.5]));
+  n2.add(`sheet`, K(X(0.95, 0.95, 1.4, 22), [3.8, -12.3, 2.6], [0, 0, Math.PI / 2])), n2.add(`sheet`, K(J(X(0.95, 0.95, 1.4, 22)), [5.6, -10.8, -3.5]));
   let s2 = n2.build(`variant-pa18-only`);
+  for (const branch of [r2, i2, a2]) heatTube(s2, branch, 0, 0, 5);
+  heatTube(s2, o2, 0, 5, 8);
   s2.visible = false, t2.add(s2);
-  let c2 = new Q();
+  const outlets = new Wn();
+  outlets.name = "variant-oem-only";
   for (let e24 of [-1, 1]) {
     let t3 = Dp(_p([G(e24 * 6.8, -11.4, 10.6), G(e24 * 6.8, -11.4, 4.6), G(e24 * 6.5, -12.4, -0.5)], 0.86, { radial: 18, segs: 22 }), () => 0.65);
-    c2.add(`exhaust`, t3);
+    heatTube(outlets, t3, 0);
   }
-  t2.add(c2.build(`variant-oem-only`));
+  t2.add(outlets);
   let l2 = e23.part(`exhaust_scat_ducts`), u2 = new Q();
   u2.add(`scat`, _p([G(3.2, -12.3, 2.6), G(1.2, -14.8, 3), G(-1.1, -16.5, 4.4)], 0.95, { radial: 18, segs: 24, pitch: 1.4 })), u2.add(`scat`, _p([G(5.6, -10.6, -4.1), G(5.2, -9.2, -8), G(4.4, -8.4, W.firewallZ + 0.5)], 0.95, { radial: 18, segs: 24, pitch: 1.4 })), u2.add(`scat`, _p([G(-6.2, -1.95, 14.55), G(-5.9, -3.1, 14.4), G(-5.4, -3.95, 14.55)], 0.52, { radial: 14, segs: 16, pitch: 1.3 })), u2.add(`nickel`, K(X(0.58, 0.58, 0.22, 16), [-6.2, -2.05, 14.55]));
   let d2 = u2.build(`variant-pa18-only`);
@@ -24772,7 +24782,7 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
   dataPlateMesh = null;
   lastEmit = 0;
   panelHandler;
-  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, heat: false, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+  state = { selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, heat: false, load: 100, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
   constructor(e23) {
     this.container = e23, this.renderer = new Yu({ antialias: true, alpha: true, powerPreference: `high-performance`, preserveDrawingBuffer: true }), this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)), this.renderer.outputColorSpace = Ze, this.renderer.toneMapping = 4, this.renderer.toneMappingExposure = 1.02, this.renderer.shadowMap.enabled = true, this.renderer.shadowMap.type = 1, this.renderer.setClearColor(0, 0), this.renderer.info.autoReset = false, e23.appendChild(this.renderer.domElement), this.renderer.domElement.setAttribute(`aria-label`, `Interactive 3D Lycoming O-320 Series engine`), this.camera = new ss(30, 1, 1, 1200), this.controls = new ad(this.camera, this.renderer.domElement), this.controls.enableDamping = true, this.controls.dampingFactor = 0.08, this.controls.minDistance = 12, this.controls.maxDistance = 260, this.controls.addEventListener(`change`, () => this.dirty = true), this.snap = this.makeSnapshot(false);
   }
@@ -24789,6 +24799,14 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
         let n3 = e24;
         if (!n3.isMesh || (n3.name === `lycoming-dataplate` && (this.dataPlateMesh = n3), n3.userData.partId = t3.id, n3.userData.fx)) return;
         let i2 = n3.material, a2 = i2.clone();
+        const path = n3.userData.heatPath;
+        if (path) {
+          const width = path.end - path.start;
+          // Linear filtering interpolates the wall temperatures along tube UV.x.
+          const texture = new yi(new Uint8Array(width * 4), width, 1);
+          texture.minFilter = texture.magFilter = 1006; // THREE.LinearFilter
+          a2.userData.heat = { ...path, texture };
+        }
         a2.userData.baseId = n3.userData.matId, a2.userData.baseTransparent = i2.transparent, a2.userData.baseOpacity = i2.opacity, a2.userData.baseDepthWrite = i2.depthWrite, n3.material = a2, r2.push(a2), this.pickables.push(n3);
       }), this.root.add(n2), this.parts.set(t3.id, { spec: t3, group: n2, mats: r2, progress: 0, target: 0, pulse: 0 });
     }
@@ -25112,6 +25130,13 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
       case `set_configuration`:
         this.setConfiguration(e23.patch);
         break;
+      case "set_load":
+        if (Number.isFinite(e23.percent)) {
+          this.state.load = Math.min(100, Math.max(0, e23.percent));
+          this.thermal.load = this.state.load / 100;
+          this.emit();
+        }
+        break;
       case "set_heat":
         this.state.heat = e23.enabled;
         this.dirty = true;
@@ -25240,13 +25265,21 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
       i3.group.visible = i3.progress < 0.999 && !l2 && !u2;
       const faded = this.state.transparentParts.includes(i3.spec.id) || (this.state.xray && i3.spec.outerShell);
       let f2 = faded ? 0.16 * d2 : d2, p2 = this.state.selected === i3.spec.id, m2 = this.state.hovered === i3.spec.id, h2 = m2 && this.state.mode === `guided` && this.blockersOf(i3.spec.id).length > 0, g2 = i3.pulse > 0 ? 0.5 + 0.5 * Math.sin(i3.pulse * 14) : 0, _2 = g2 > 0 ? new B(16096779).multiplyScalar(0.75 * g2) : h2 ? new B(16096779).multiplyScalar(0.32) : m2 ? new B(3718648).multiplyScalar(0.36) : p2 ? new B(3718648).multiplyScalar(0.22) : null;
-      if (!_2 && this.state.heat) {
-        const warmth = Math.min(1, (this.thermal.temperature(i3.spec.id) - 20) / 160);
-        if (warmth > 0) _2 = new B().setRGB(1.6 * warmth, 0.65 * warmth ** 2, 0.025 * warmth);
-      }
+      const heating = this.state.heat && !_2;
+      const temp = heating ? this.thermal.temperature(i3.spec.id) : 20;
+      if (temp > 20) _2 = new B().setRGB(...this.thermal.color(temp));
       for (let e24 of i3.mats) {
+        const path = e24.userData.heat;
+        if (path) {
+          const map = heating ? path.texture : null;
+          if (map !== e24.emissiveMap) {
+            e24.emissiveMap = map;
+            e24.needsUpdate = true;
+          }
+          if (map && this.thermal.paint(path.channel, path.start, map.image.data)) map.needsUpdate = true;
+        }
         let t3 = e24.userData.baseTransparent || f2 < 0.999;
-        e24.transparent !== t3 && (e24.transparent = t3, e24.needsUpdate = true), e24.opacity = e24.userData.baseOpacity * f2, e24.depthWrite = f2 < 0.999 ? false : e24.userData.baseDepthWrite, _2 ? e24.emissive.copy(_2) : (e24.emissive.r || e24.emissive.g || e24.emissive.b) && e24.emissive.setRGB(0, 0, 0);
+        e24.transparent !== t3 && (e24.transparent = t3, e24.needsUpdate = true), e24.opacity = e24.userData.baseOpacity * f2, e24.depthWrite = f2 < 0.999 ? false : e24.userData.baseDepthWrite, path && heating ? e24.emissive.setRGB(2, 2, 2) : _2 ? e24.emissive.copy(_2) : (e24.emissive.r || e24.emissive.g || e24.emissive.b) && e24.emissive.setRGB(0, 0, 0);
       }
     });
     let i2 = this.parts.get(`mount_engine_frame`);
@@ -25306,18 +25339,19 @@ var Wm = [{ id: `front`, label: `Front-L 3/4 (Hero)`, pos: [48, 22, 62], target:
       this.camera.position.lerpVectors(this.camAnim.from, this.camAnim.to, e24), this.controls.target.lerpVectors(this.camAnim.fromT, this.camAnim.toT, e24), this.camAnim.t >= 1 && (this.camAnim = null), n2 = true;
     }
     const theta = this.state.theta;
-    let firingDegrees = 0;
+    let firingDegrees = 0, shaftRPM = 0;
     if (this.controls.update()) n2 = true;
     if (this.state.running) {
       let e24 = this.state.mag === `L` || this.state.mag === `R` ? 125 : this.state.mag === `OFF` ? this.state.rpm * 0.65 : 0, r3 = Math.max(15, this.state.rpm - e24), i2 = this.state.rpm <= 900 ? 1 + 0.07 * Math.sin(this.state.theta * Math.PI / 360) : 1;
       const advance = r3 * 6 * t2 * this.state.timeScale * i2;
+      shaftRPM = r3 * i2;
       if (this.state.mag !== "OFF") firingDegrees = advance;
       if (this.state.sound && this.state.mag !== "OFF") {
         this.audio?.advance(this.state.theta, advance, t2, nf, this.cylinderInstalled);
       }
       this.state.theta = (this.state.theta + advance) % 720, this.updateKinematics(), n2 = true;
     }
-    const changed = this.thermal?.advance(t2 * this.state.timeScale, theta, firingDegrees, nf, id => this.isRemoved(id));
+    const changed = this.thermal?.advance(t2 * this.state.timeScale, theta, firingDegrees, nf, id => this.isRemoved(id), shaftRPM);
     if (this.updateParts(t2) || (changed && this.state.heat)) n2 = true;
     if ((this.state.running || (changed && this.state.heat)) && performance.now() - this.lastEmit > 120) this.emit();
     let r2 = performance.now();
@@ -25509,6 +25543,31 @@ function kg({ icon: e23, title: t2, children: n2, warn: r2 }) {
   return (0, $.jsxs)(`section`, { className: `insp-sec ${r2 ? `warn` : ``}`, children: [(0, $.jsxs)(`h3`, { children: [e23, ` `, t2] }), n2] });
 }
 var Ag = [{ label: `Crank`, rpm: 15 }, { label: `Idle 800`, rpm: 800 }, { label: `Mag 1800`, rpm: 1800 }, { label: `Cruise 2400`, rpm: 2400 }, { label: `Max 2700`, rpm: 2700 }];
+function heatStrip(viewer, snap) {
+  const model = viewer.thermal;
+  const read = (id, value) => viewer.isRemoved(id) ? "—" : Math.round(value);
+  const meter = (label, value, title) => $.jsxs("div", {
+    title, children: [$.jsx("small", { children: label }), $.jsx("strong", { children: value })]
+  }, label);
+  return $.jsxs("section", {
+    className: "thermal-strip", "aria-label": "Engine temperatures", children: [
+      meter("°C · SIM", "Head / Gas / Pipe", "Cylinder head, exhaust gas and wall at the port"),
+      ...nf.map(({ n, side }) => {
+        const pipe = side < 0 ? "exhaust_risers_rh" : "exhaust_risers_lh";
+        return meter("CYL " + n, [
+          read("cyl_assy_" + n, model.temperature("cyl_assy_" + n)),
+          read(pipe, model.exhaust(n, 0, true)), read(pipe, model.exhaust(n))
+        ].join(" / "), "Head / exhaust gas / pipe wall · °C");
+      }),
+      meter("Outlet", read("exhaust_crossover_muffler", model.exhaust(0, 7)) + "°", "Collector outlet metal"),
+      $.jsxs("label", { children: [
+        $.jsx("small", { children: "Load " + snap.load + "%" }),
+        $.jsx("input", { type: "range", className: "slider", min: 0, max: 100, value: snap.load,
+          "aria-label": "Engine load", onChange: ev => viewer.dispatch({ type: "set_load", percent: Number(ev.target.value) }) })
+      ] })
+    ]
+  });
+}
 function jg({ viewer: e23, snap: t2, open: n2, onToggle: r2 }) {
   let i2 = t2.removed.length, a2 = (() => {
     for (let n3 = 11; n3 >= 1; n3--) if (Math.abs(t2.scrub - e23.stageEndFraction(n3)) < 1e-6) return n3;
@@ -25521,7 +25580,7 @@ function jg({ viewer: e23, snap: t2, open: n2, onToggle: r2 }) {
     }
     return e24;
   })();
-  return (0, $.jsxs)(`footer`, { className: `dock glass ${n2 ? `` : `closed`}`, children: [(0, $.jsx)(`button`, { className: `dock-toggle`, onClick: r2, "aria-label": n2 ? `Collapse timeline` : `Expand timeline`, children: n2 ? (0, $.jsx)(hh, { size: 14 }) : (0, $.jsx)(yh, { size: 14 }) }), n2 ? (0, $.jsxs)(`div`, { className: `dock-grid`, children: [(0, $.jsxs)(`div`, { className: `dock-left`, children: [(0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`label`, { className: `lbl`, htmlFor: `scrub`, children: `Teardown` }), (0, $.jsx)(`input`, { id: `scrub`, type: `range`, min: 0, max: 1e3, value: Math.round(t2.scrub * 1e3), onChange: (t3) => e23.setScrubber(Number(t3.target.value) / 1e3), className: `slider wide`, "aria-label": `Teardown scrubber` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.scrub * 100), `%`] }), (0, $.jsx)(`label`, { className: `lbl`, htmlFor: `explode`, children: `Explode` }), (0, $.jsx)(`input`, { id: `explode`, type: `range`, min: 0, max: 100, value: Math.round(t2.explode * 100), onChange: (t3) => e23.setExplode(Number(t3.target.value) / 100), className: `slider`, "aria-label": `Exploded view` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.explode * 100), `%`] })] }), (0, $.jsxs)(`div`, { className: `row pills`, children: [(0, $.jsx)(`button`, { className: `pill ${a2 === 0 ? `on` : ``}`, onClick: () => e23.setStage(0), children: `Assembled` }), Bd.map((t3) => (0, $.jsxs)(`button`, { className: `pill ${a2 === t3.id ? `on` : ``}`, title: t3.name, onClick: () => e23.setStage(t3.id), children: [(0, $.jsxs)(`b`, { children: [`S`, t3.id] }), ` `, t3.short] }, t3.id))] }), (0, $.jsxs)(`div`, { className: `row tray-row`, children: [(0, $.jsxs)(`button`, { className: `act primary sm`, onClick: () => e23.removeNext(), disabled: !o2, title: o2 ? `Next: ${Ud[o2].name}` : `Teardown complete`, children: [(0, $.jsx)(rg, { size: 13 }), ` Next Step`] }), (0, $.jsxs)(`div`, { className: `tray`, "aria-label": `Removed parts tray`, children: [i2 === 0 && (0, $.jsx)(`span`, { className: `muted`, children: `Removed Parts Tray: double-click any legal part or press Next Step to stage it here.` }), [...t2.removed].reverse().slice(0, 40).map((t3) => (0, $.jsxs)(`button`, { className: `tray-chip`, onClick: () => e23.restorePart(t3), title: `Reinstall ${Ud[t3].name}`, children: [(0, $.jsxs)(`span`, { className: `tc-stage`, children: [`S`, Ud[t3].stage] }), Mg(Ud[t3].name)] }, t3))] }), i2 > 0 && (0, $.jsxs)(`button`, { className: `act sm`, onClick: () => e23.restoreAll(), children: [(0, $.jsx)(yg, { size: 13 }), ` Reassemble All`] })] })] }), (0, $.jsxs)(`div`, { className: `dock-right`, children: [(0, $.jsxs)(`div`, { className: `run-head`, children: [(0, $.jsxs)(`button`, { className: `run-btn ${t2.running ? `on` : ``}`, onClick: () => e23.setRunning(!t2.running), children: [t2.running ? (0, $.jsx)(Vh, { size: 13 }) : (0, $.jsx)(Uh, { size: 13 }), ` `, t2.running ? `Running` : `Run`] }), (0, $.jsxs)(`span`, { className: `rpm`, children: [t2.running ? Math.max(15, t2.rpm - (t2.mag === `L` || t2.mag === `R` ? 125 : 0)) : 0, ` `, (0, $.jsx)(`small`, { children: `RPM` })] }), (0, $.jsxs)(`span`, { className: `theta`, children: [`\u03B8 `, t2.theta.toFixed(0), `\xB0`] }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(-15), title: `Back 15\xB0`, children: (0, $.jsx)(lg, { size: 12 }) }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(15), title: `Forward 15\xB0`, children: (0, $.jsx)(dg, { size: 12 }) })] }), (0, $.jsx)(`div`, { className: `row pills small`, children: Ag.map((n3) => (0, $.jsx)(`button`, { "data-rpm-preset": true, className: `pill ${t2.rpm === n3.rpm ? `on` : ``}`, onClick: () => e23.setRunning(true, n3.rpm), children: n3.label }, n3.label)) }), (0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`span`, { className: `lbl`, children: `Mags` }), (0, $.jsx)(`div`, { className: `seg small`, children: [`OFF`, `L`, `R`, `BOTH`].map((n3) => (0, $.jsx)(`button`, { className: t2.mag === n3 ? `on` : ``, onClick: () => e23.setMag(n3), children: n3 }, n3)) }), (0, $.jsx)(`span`, { className: `lbl`, children: `Speed` }), (0, $.jsx)(`input`, { type: `range`, min: 1, max: 100, value: Math.round(t2.timeScale * 100), onChange: (t3) => e23.setTimeScale(Number(t3.target.value) / 100), className: `slider short`, "aria-label": `Time scale` }), (0, $.jsxs)(`span`, { className: `val`, "data-slowmo-readout": true, children: [t2.timeScale.toFixed(2), `\xD7`] })] }), (0, $.jsxs)(`div`, { className: `firing`, "aria-label": `Firing order 1-3-2-4`, children: [(0, $.jsx)(Dh, { size: 12 }), tf.map((e24) => (0, $.jsx)(`span`, { className: `fo ${e24 === s2 ? `hot` : ``} ${e24 % 2 == 0 ? `lh` : `rh`}`, children: e24 }, e24)), (0, $.jsx)("button", {
+  return (0, $.jsxs)(`footer`, { className: `dock glass ${n2 ? `` : `closed`}`, children: [(0, $.jsx)(`button`, { className: `dock-toggle`, onClick: r2, "aria-label": n2 ? `Collapse timeline` : `Expand timeline`, children: n2 ? (0, $.jsx)(hh, { size: 14 }) : (0, $.jsx)(yh, { size: 14 }) }), n2 ? (0, $.jsxs)(`div`, { className: `dock-grid`, children: [(0, $.jsxs)(`div`, { className: `dock-left`, children: [(0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`label`, { className: `lbl`, htmlFor: `scrub`, children: `Teardown` }), (0, $.jsx)(`input`, { id: `scrub`, type: `range`, min: 0, max: 1e3, value: Math.round(t2.scrub * 1e3), onChange: (t3) => e23.setScrubber(Number(t3.target.value) / 1e3), className: `slider wide`, "aria-label": `Teardown scrubber` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.scrub * 100), `%`] }), (0, $.jsx)(`label`, { className: `lbl`, htmlFor: `explode`, children: `Explode` }), (0, $.jsx)(`input`, { id: `explode`, type: `range`, min: 0, max: 100, value: Math.round(t2.explode * 100), onChange: (t3) => e23.setExplode(Number(t3.target.value) / 100), className: `slider`, "aria-label": `Exploded view` }), (0, $.jsxs)(`span`, { className: `val`, children: [Math.round(t2.explode * 100), `%`] })] }), (0, $.jsxs)(`div`, { className: `row pills`, children: [(0, $.jsx)(`button`, { className: `pill ${a2 === 0 ? `on` : ``}`, onClick: () => e23.setStage(0), children: `Assembled` }), Bd.map((t3) => (0, $.jsxs)(`button`, { className: `pill ${a2 === t3.id ? `on` : ``}`, title: t3.name, onClick: () => e23.setStage(t3.id), children: [(0, $.jsxs)(`b`, { children: [`S`, t3.id] }), ` `, t3.short] }, t3.id))] }), t2.heat && heatStrip(e23, t2), (0, $.jsxs)(`div`, { className: `row tray-row`, children: [(0, $.jsxs)(`button`, { className: `act primary sm`, onClick: () => e23.removeNext(), disabled: !o2, title: o2 ? `Next: ${Ud[o2].name}` : `Teardown complete`, children: [(0, $.jsx)(rg, { size: 13 }), ` Next Step`] }), (0, $.jsxs)(`div`, { className: `tray`, "aria-label": `Removed parts tray`, children: [i2 === 0 && (0, $.jsx)(`span`, { className: `muted`, children: `Removed Parts Tray: double-click any legal part or press Next Step to stage it here.` }), [...t2.removed].reverse().slice(0, 40).map((t3) => (0, $.jsxs)(`button`, { className: `tray-chip`, onClick: () => e23.restorePart(t3), title: `Reinstall ${Ud[t3].name}`, children: [(0, $.jsxs)(`span`, { className: `tc-stage`, children: [`S`, Ud[t3].stage] }), Mg(Ud[t3].name)] }, t3))] }), i2 > 0 && (0, $.jsxs)(`button`, { className: `act sm`, onClick: () => e23.restoreAll(), children: [(0, $.jsx)(yg, { size: 13 }), ` Reassemble All`] })] })] }), (0, $.jsxs)(`div`, { className: `dock-right`, children: [(0, $.jsxs)(`div`, { className: `run-head`, children: [(0, $.jsxs)(`button`, { className: `run-btn ${t2.running ? `on` : ``}`, onClick: () => e23.setRunning(!t2.running), children: [t2.running ? (0, $.jsx)(Vh, { size: 13 }) : (0, $.jsx)(Uh, { size: 13 }), ` `, t2.running ? `Running` : `Run`] }), (0, $.jsxs)(`span`, { className: `rpm`, children: [t2.running ? Math.max(15, t2.rpm - (t2.mag === `L` || t2.mag === `R` ? 125 : 0)) : 0, ` `, (0, $.jsx)(`small`, { children: `RPM` })] }), (0, $.jsxs)(`span`, { className: `theta`, children: [`\u03B8 `, t2.theta.toFixed(0), `\xB0`] }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(-15), title: `Back 15\xB0`, children: (0, $.jsx)(lg, { size: 12 }) }), (0, $.jsx)(`button`, { className: `mini`, onClick: () => e23.stepCrank(15), title: `Forward 15\xB0`, children: (0, $.jsx)(dg, { size: 12 }) })] }), (0, $.jsx)(`div`, { className: `row pills small`, children: Ag.map((n3) => (0, $.jsx)(`button`, { "data-rpm-preset": true, className: `pill ${t2.rpm === n3.rpm ? `on` : ``}`, onClick: () => e23.setRunning(true, n3.rpm), children: n3.label }, n3.label)) }), (0, $.jsxs)(`div`, { className: `row`, children: [(0, $.jsx)(`span`, { className: `lbl`, children: `Mags` }), (0, $.jsx)(`div`, { className: `seg small`, children: [`OFF`, `L`, `R`, `BOTH`].map((n3) => (0, $.jsx)(`button`, { className: t2.mag === n3 ? `on` : ``, onClick: () => e23.setMag(n3), children: n3 }, n3)) }), (0, $.jsx)(`span`, { className: `lbl`, children: `Speed` }), (0, $.jsx)(`input`, { type: `range`, min: 1, max: 100, value: Math.round(t2.timeScale * 100), onChange: (t3) => e23.setTimeScale(Number(t3.target.value) / 100), className: `slider short`, "aria-label": `Time scale` }), (0, $.jsxs)(`span`, { className: `val`, "data-slowmo-readout": true, children: [t2.timeScale.toFixed(2), `\xD7`] })] }), (0, $.jsxs)(`div`, { className: `firing`, "aria-label": `Firing order 1-3-2-4`, children: [(0, $.jsx)(Dh, { size: 12 }), tf.map((e24) => (0, $.jsx)(`span`, { className: `fo ${e24 === s2 ? `hot` : ``} ${e24 % 2 == 0 ? `lh` : `rh`}`, children: e24 }, e24)), (0, $.jsx)("button", {
     className: t2.sound ? "chip-btn on" : "chip-btn", "aria-pressed": t2.sound,
     title: t2.sound ? "Mute cylinder firing" : "Enable cylinder firing sounds",
     onClick: () => e23.setSound(!t2.sound), children: "Sound"
@@ -25599,7 +25658,7 @@ function Vg({ viewer: e23, snap: t2 }) {
     return (0, $.jsxs)(`button`, { style: { left: n3, top: r3 }, onClick: () => e23.select(t3, true), children: [(0, $.jsx)(`b`, { children: s2 }), (0, $.jsx)(`span`, { children: o2 })] }, t3);
   }) });
 }
-var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, heat: false, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
+var Hg = { top: 56, bottom: 184, left: 312, right: 372 }, Ug = { ready: false, removed: [], selected: null, hovered: null, mode: `guided`, transparencyMode: false, transparentParts: [], xray: false, cutaway: false, hideUnselected: false, theme: `gray`, explode: 0, scrub: 0, running: false, sound: true, heat: false, load: 100, rpm: 800, timeScale: 1, mag: `BOTH`, theta: 0, toast: null, camera: `front`, configuration: { ...Vm } };
 function Wg({ mount }) {
   let e23 = (0, l.useRef)(null), [t2, n2] = (0, l.useState)(null), [r2, i2] = (0, l.useState)(null), [a2, o2] = (0, l.useState)(true), [s2, c2] = (0, l.useState)(true), [u2, d2] = (0, l.useState)(true), [f2, p2] = (0, l.useState)(false), [m2, h2] = (0, l.useState)(false), [g2, _2] = (0, l.useState)(`models`), [v2, y2] = (0, l.useState)(false), [b2, x2] = (0, l.useState)({ x: 0, y: 0 });
   (0, l.useEffect)(() => {
@@ -25658,7 +25717,14 @@ const styles = ":host{--sans:ui-sans-serif, system-ui, -apple-system, \"Segoe UI
 export function createEngine(host, scene, root, audio, thermal) {
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
-  style.textContent = styles
+  style.textContent = styles + `
+    .thermal-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:100%;font:11px var(--mono);white-space:nowrap}
+    .thermal-strip small{display:block;color:var(--mut);font:10px var(--sans);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+    .thermal-strip strong{font-weight:500;color:#ffbd80}
+    .thermal-strip div:first-child strong{color:var(--txt)}
+    .thermal-strip div:first-child:after{content:"";display:block;height:3px;margin-top:3px;background:linear-gradient(90deg,#566171,#ec3928,#ff8933,#ffe466,#fff)}
+    .thermal-strip .slider{width:84px;display:block}
+  `
   const node = document.createElement('div')
   node.id = 'root'
   shadow.append(style, node)
@@ -25683,6 +25749,9 @@ export function createEngine(host, scene, root, audio, thermal) {
       e.composer?.passes.forEach(pass => pass.dispose?.())
       e.composer?.dispose()
       e.scene.environment?.dispose()
+      for (const part of e.parts.values()) {
+        for (const mat of part.mats) mat.userData.heat?.texture.dispose()
+      }
       e.renderer.dispose()
       e.renderer.forceContextLoss()
     }
